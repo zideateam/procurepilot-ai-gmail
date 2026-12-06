@@ -20,6 +20,11 @@ not used because the current Composer advisory policy blocked its available
 releases. The exact PHP dependency set is in `php-app/composer.lock`; Python's
 direct dependencies are pinned in `ai-service/requirements.txt`.
 
+For Phase 05 document parsing, PHP also needs `dom`, `SimpleXML`, `xml`,
+`xmlreader`, `xmlwriter`, `gd`, and `zip`. The local XAMPP PHP 8.3.37 command
+line environment has been checked with these extensions enabled; the future
+cPanel environment still needs its own verification.
+
 ## Local setup
 
 These commands are for a local development machine only. They do not connect to
@@ -70,6 +75,51 @@ models are not loaded because model work belongs to a later phase.
 - Manual **Sync Now** and the scheduled five-minute command both queue the
   same lease-protected job. The first historical run is a 30-day dry-run
   preview until a human explicitly confirms it.
+
+## Development record: Phase 00 to Phase 05
+
+This table is the simple history of the project so far. **Implemented** means
+the source code or document exists. It does not mean that a real Gmail account,
+paid API, production server, trained model, or deployment has been used.
+
+| Phase | Beginner-friendly summary | Current evidence and status |
+| --- | --- | --- |
+| Phase 00 — Planning | Defined the problem, functional requirements, PHP-first architecture, demo plan, costs, limitations, and security boundaries. | Documentation completed in [`docs/`](docs/). This was planning only; no application feature was claimed at that point. |
+| Phase 01 — Foundation | Created the Laravel application, the FastAPI health/readiness service, local configuration examples, and basic test setup. | Laravel/FastAPI foundation implemented. FastAPI health/readiness uses local tests only. |
+| Phase 02 — Data foundation | Added tenant-aware organizations, roles, Gmail connection records, message/attachment metadata, budgets, requisitions, approvals, and audit records. | Database models, migration, seed data, schema document, and synthetic domain tests were added. |
+| Phase 03 — Gmail OAuth safety | Added a Gmail settings page and OAuth flow design with encrypted refresh-token storage, reconnect and disconnect paths, privacy warning, and mocked OAuth tests. | Mocked only. No Google consent screen, token, mailbox, or real OAuth callback has been used. |
+| Phase 04 — Label-only sync | Added the five-minute Laravel command, manual **Sync Now**, exact `ProcurePilot/Incoming` label filtering, pagination, first-sync preview, idempotency, and database lease protection. | PHP syntax, Composer validation, command, route, migration, and UAT scheduler checks passed. Mock-test source exists. No real Gmail synchronization was run. |
+| Phase 05 — Safe evidence parser | Added PHP-only MIME/body parsing and safe PDF, XLSX/XLS, TXT, and DOCX extraction into a normalized EvidenceBundle with source references. | Development implementation is present locally. Direct synthetic probes passed for MIME/TXT/XLSX/DOCX/PDF. The Laravel PHPUnit runner and formatter remain blocked by the known local Windows PHP bootstrap/write-readability issue. |
+
+### What is deliberately not started yet
+
+Later phases remain out of scope until separately requested and reviewed:
+
+- OpenAI procurement-intent and structured extraction calls.
+- Render FastAPI classifier and policy-RAG implementation.
+- Original ML training, held-out evaluation, model metrics, and policy index.
+- Business-rule automation after extraction, approval screens, load testing,
+  CI/CD, production deployment, and live monitoring.
+- Any real Gmail mailbox read, OAuth authorization, paid API request, or
+  production server change.
+
+## Phase 05 parser safety
+
+Phase 05 handles nested MIME messages, plain-text/HTML alternatives, and safe
+attachments. It produces an `EvidenceBundle` with Gmail ID, MIME part,
+filename, hash, PDF page, Excel sheet, and Excel cell references.
+
+- Supported: text-based PDF, XLSX, compatible legacy XLS, TXT, and DOCX.
+- Rejected: empty attachments, file-signature mismatches, macro-enabled Office
+  files, encrypted PDFs, malformed containers, ZIP-bomb-like files, and
+  scanned/no-text PDFs.
+- Safety limits: email/attachment sizes, MIME parts, PDF pages, ZIP entries,
+  uncompressed size, compression ratio, spreadsheet sheets, rows, and columns.
+- Formulas, macros, scripts, links, and prompt-like text are never executed.
+  Prompt-injection wording remains untrusted evidence only.
+
+See [`docs/07_safe_parser_capabilities.md`](docs/07_safe_parser_capabilities.md)
+for library versions, exact limits, exclusions, and target-cPanel checks.
 
 ## Gmail privacy boundary
 
