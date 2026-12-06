@@ -63,6 +63,13 @@ models are not loaded because model work belongs to a later phase.
   separately authorizes a future connection. Tokens are encrypted server-side.
 - OAuth state, refresh failure, reconnect, revocation, privacy warning, tenant
   isolation, idempotency, and approval controls are covered by mocked tests.
+- Phase 04 adds Laravel-only, label-specific Gmail synchronization. It resolves
+  the `ProcurePilot/Incoming` label ID, uses that exact ID for Gmail list
+  requests, paginates within a bounded per-run cap, and stores idempotent
+  message and ingestion-job records.
+- Manual **Sync Now** and the scheduled five-minute command both queue the
+  same lease-protected job. The first historical run is a 30-day dry-run
+  preview until a human explicitly confirms it.
 
 ## Gmail privacy boundary
 
@@ -73,6 +80,38 @@ No Gmail message body, attachment, OAuth credential, or OpenAI key is sent to
 FastAPI. Real OAuth, mailbox access, and Gmail sync require separate owner
 approval.
 
+## Gmail sync operations (Phase 04)
+
+This phase adds the following safe Laravel commands. They must first be run
+against a synthetic/test connection, not a personal mailbox, unless the mailbox
+owner has separately approved real access.
+
+```bash
+cd php-app
+php artisan gmail:sync-procurement --dry-run
+php artisan gmail:sync-procurement --confirm-historical
+php artisan schedule:list
+```
+
+The production cPanel scheduler should invoke Laravel every minute; Laravel
+will run the Gmail command every five minutes without overlapping:
+
+```text
+* * * * * /path/to/php /path/to/procurepilot/php-app/artisan schedule:run >> /dev/null 2>&1
+```
+
+The application label is a safety rule, not an OAuth scope boundary. Google's
+restricted `gmail.readonly` permission can technically access more than the
+label, so users must understand this privacy limitation before connecting.
+Gmail 429/5xx responses are recorded without raw mailbox details, and expired
+or revoked credentials are placed in `NEEDS_RECONNECT` state.
+
+The Phase 04 code has PHP syntax and Composer validation results. Its PHPUnit
+and Pint runs are currently blocked by the known local Windows PHP
+bootstrap/write-readability problem; no real Gmail synchronization has been
+claimed. See [`docs/05_gmail_sync_design.md`](docs/05_gmail_sync_design.md) for
+the full design and troubleshooting notes.
+
 ## Local UAT
 
 The development source is `C:\Users\SUER\Documents\Procure_Pilot_AI`. An
@@ -82,6 +121,8 @@ approved, separate XAMPP UAT copy may run from
 [`docs/04_gmail_oauth_and_privacy.md`](docs/04_gmail_oauth_and_privacy.md) and
 [`docs/06_data_dictionary_and_schema.md`](docs/06_data_dictionary_and_schema.md)
 for the current security and data design.
+UAT synchronization copies approved development source while preserving the
+UAT `.env`, database, and runtime storage. It is not a production deployment.
 
 See [AGENTS.md](AGENTS.md) for the locked security and architecture rules and
 [`docs/`](docs/) for the Phase 00 requirements and architecture.

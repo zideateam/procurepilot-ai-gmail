@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\GmailConnection;
+use App\Jobs\SyncGmailConnectionJob;
 use App\Services\GoogleOAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,5 +38,12 @@ class GmailConnectionController extends Controller
         $oauth->disconnect($connection, $request->user());
 
         return redirect()->route('gmail.settings')->with('status', 'Gmail connection removed.');
+    }
+
+    public function syncNow(Request $request): RedirectResponse
+    {
+        $connection = GmailConnection::where('organization_id', $request->user()->organization_id)->where('owner_user_id', $request->user()->id)->where('status', 'CONNECTED')->firstOrFail();
+        SyncGmailConnectionJob::dispatch($connection->id);
+        return redirect()->route('gmail.settings')->with('status', 'Sync queued. Gmail content is processed only by the label-scoped worker.');
     }
 }

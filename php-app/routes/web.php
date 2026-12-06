@@ -17,6 +17,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/gmail/connect', [GmailConnectionController::class, 'connect'])->name('gmail.connect');
     Route::get('/gmail/callback', [GmailConnectionController::class, 'callback'])->name('gmail.callback');
     Route::post('/gmail/disconnect', [GmailConnectionController::class, 'disconnect'])->name('gmail.disconnect');
+    Route::post('/gmail/sync-now', [GmailConnectionController::class, 'syncNow'])->name('gmail.sync-now');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
