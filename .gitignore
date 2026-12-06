@@ -1,0 +1,26 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Local development tools
+.tools/
+
+# PHP/Laravel generated files
+php-app/vendor/
+php-app/node_modules/
+php-app/public/build/
+php-app/storage/*.key
+
+# Python generated files
+ai-service/.venv/
+ai-service/__pycache__/
+ai-service/.pytest_cache/
+ai-service/.ruff_cache/
+ai-service/**/*.py[cod]
+
+# Editor and operating-system files
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
