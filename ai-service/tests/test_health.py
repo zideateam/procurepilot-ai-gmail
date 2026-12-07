@@ -17,4 +17,7 @@ def test_ready_does_not_claim_models_are_loaded() -> None:
         response = lifecycle_client.get("/ready")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ready", "models": "classifier_loaded"}
+    assert response.json() == {
+        "status": "ready",
+        "models": "classifier_and_policy_index_loaded",
+    }
