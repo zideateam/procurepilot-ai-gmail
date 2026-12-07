@@ -15,9 +15,7 @@ use Throwable;
 
 class GmailSyncService
 {
-    public function __construct(private GmailApiClient $gmail, private GoogleOAuthService $oauth)
-    {
-    }
+    public function __construct(private GmailApiClient $gmail, private GoogleOAuthService $oauth) {}
 
     /** @return array{status:string,seen:int,imported:int,dry_run:bool} */
     public function sync(GmailConnection $connection, bool $dryRun = false, bool $confirmHistorical = false): array
@@ -74,11 +72,13 @@ class GmailSyncService
         } catch (AuthorizationException $exception) {
             $run->forceFill(['status' => 'NEEDS_RECONNECT', 'finished_at' => now()])->save();
             $this->error(null, 'oauth', 'needs_reconnect', false);
+
             return ['status' => 'NEEDS_RECONNECT', 'seen' => $seen, 'imported' => $imported, 'dry_run' => $dryRun];
         } catch (Throwable $exception) {
             $retryable = $exception instanceof GmailApiException && $exception->retryable();
             $run->forceFill(['status' => $retryable ? 'FAILED_RETRYABLE' : 'FAILED_FINAL', 'finished_at' => now()])->save();
             $this->error(null, 'gmail_sync', $retryable ? 'gmail_temporary_failure' : 'gmail_sync_failure', $retryable);
+
             return ['status' => $run->status, 'seen' => $seen, 'imported' => $imported, 'dry_run' => $dryRun];
         } finally {
             GmailConnection::whereKey($connection->id)->where('sync_lease_token', $lease)->update(['sync_lease_token' => null, 'sync_lease_expires_at' => null]);
@@ -92,6 +92,7 @@ class GmailSyncService
             throw new GmailApiException('The required Gmail label is missing.', 404);
         }
         $connection->forceFill(['label_id' => $label['id']])->save();
+
         return $label['id'];
     }
 
@@ -101,9 +102,10 @@ class GmailSyncService
             $headers = collect(data_get($full, 'payload.headers', []))->mapWithKeys(fn ($header) => [strtolower($header['name'] ?? '') => $header['value'] ?? '']);
             $message = GmailMessage::firstOrCreate(
                 ['gmail_connection_id' => $connection->id, 'gmail_message_id' => $full['id']],
-                ['gmail_thread_id' => $full['threadId'] ?? null, 'message_id_header' => $headers->get('message-id'), 'gmail_internal_at' => isset($full['internalDate']) ? now()->setTimestampMs((int) $full['internalDate']) : null, 'sender_hash' => $headers->has('from') ? hash('sha256', $headers->get('from')) : null, 'subject' => Str::limit((string) $headers->get('subject'), 500, ''), 'content_sha256' => hash('sha256', (string) ($full['id'] ?? ''))]
+                ['gmail_thread_id' => $full['threadId'] ?? null, 'message_id_header' => $headers->get('message-id'), 'gmail_internal_at' => isset($full['internalDate']) ? now()->setTimestamp((int) floor(((int) $full['internalDate']) / 1000)) : null, 'sender_hash' => $headers->has('from') ? hash('sha256', $headers->get('from')) : null, 'subject' => Str::limit((string) $headers->get('subject'), 500, ''), 'content_sha256' => hash('sha256', (string) ($full['id'] ?? ''))]
             );
             IngestionJob::firstOrCreate(['gmail_message_id' => $message->id], ['idempotency_key' => (string) Str::uuid(), 'status' => 'NEW']);
+
             return $message->wasRecentlyCreated;
         });
     }
@@ -112,6 +114,7 @@ class GmailSyncService
     {
         $token = (string) Str::uuid();
         $claimed = GmailConnection::whereKey($connection->id)->where(fn ($query) => $query->whereNull('sync_lease_expires_at')->orWhere('sync_lease_expires_at', '<', now()))->update(['sync_lease_token' => $token, 'sync_lease_expires_at' => now()->addMinutes(10)]);
+
         return $claimed === 1 ? $token : null;
     }
 

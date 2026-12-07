@@ -36,6 +36,7 @@ class OpenAiExtractionClient implements ExtractionClient
             if (! is_string($text)) {
                 throw new ExtractionValidationException('OpenAI returned no structured output.');
             }
+
             return json_decode($text, true, 512, JSON_THROW_ON_ERROR);
         } catch (ConnectionException $exception) {
             throw new ExtractionTransientException('OpenAI request failed.', previous: $exception);

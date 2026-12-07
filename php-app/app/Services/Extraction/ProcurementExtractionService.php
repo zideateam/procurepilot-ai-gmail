@@ -7,9 +7,7 @@ use App\Models\GmailMessage;
 
 class ProcurementExtractionService
 {
-    public function __construct(private ExtractionClient $client, private EvidencePayloadFactory $payloads)
-    {
-    }
+    public function __construct(private ExtractionClient $client, private EvidencePayloadFactory $payloads) {}
 
     /** @param array<string, mixed> $bundle */
     public function extract(GmailMessage $message, array $bundle): ExtractionResult
@@ -26,6 +24,7 @@ class ProcurementExtractionService
         if ($dto->requiresReview() || $conflicts !== []) {
             return $this->save($message, 'NEEDS_REVIEW', $dto, $conflicts, true);
         }
+
         return $this->save($message, 'READY_FOR_CHECKS', $dto, [], true);
     }
 
@@ -41,6 +40,7 @@ class ProcurementExtractionService
         foreach ($dto->fields as $field => $value) {
             $provenance[$field] = $value['sources'];
         }
+
         return ExtractionResult::updateOrCreate(['gmail_message_id' => $message->id], ['status' => $status, 'extracted_fields' => $dto->fieldsWithIntent(), 'field_provenance' => $provenance, 'conflicts' => $conflicts, 'human_review_required' => $review]);
     }
 
@@ -60,6 +60,7 @@ class ProcurementExtractionService
             $line = bcmul((string) $item['quantity'], (string) $item['unit_price'], 2);
             $sum = bcadd($sum, $line, 2);
         }
+
         return bccomp($sum, (string) $total, 2) === 0 ? [] : [['code' => 'TOTAL_ARITHMETIC_MISMATCH', 'expected_total' => $sum, 'reported_total' => (string) $total]];
     }
 }

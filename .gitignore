@@ -20,6 +20,11 @@ ai-service/.pytest_cache/
 ai-service/.ruff_cache/
 ai-service/**/*.py[cod]
 
+# Generated load-test output (the .jmx source plan is tracked)
+jmeter.log
+tests/load/results.jtl
+tests/load/report/
+
 # Editor and operating-system files
 .idea/
 .vscode/

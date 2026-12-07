@@ -2,6 +2,4 @@
 
 namespace App\Services\Extraction;
 
-class ExtractionTransientException extends ExtractionException
-{
-}
+class ExtractionTransientException extends ExtractionException {}

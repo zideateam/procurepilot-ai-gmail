@@ -572,3 +572,41 @@ and warmup measurements are still **NOT MEASURED**. See
 and [`docs/14_jmeter_load_report.md`](docs/14_jmeter_load_report.md) for the
 safe plan, exact command, and recorded limits. No Gmail, OpenAI, Render, UAT,
 production, Git, or deployment action was part of this load test.
+
+## Phase 16: GitHub CI, model packaging, and credential safety
+
+Phase 16 adds [GitHub Actions CI](.github/workflows/ci.yml) for Python Ruff,
+synthetic FastAPI tests, Laravel Pint/PHPUnit, Docker Compose configuration,
+Docker build smoke tests, and a tracked-secret pattern check. The workflow uses
+only fake Gmail/OpenAI/Render configuration values and an in-memory SQLite
+database; it does not authorize Gmail, call a paid OpenAI model, or use a
+personal mailbox.
+
+The synthetic classifier and FAISS policy index are recorded in
+[`ai-service/artifacts/package_manifest.json`](ai-service/artifacts/package_manifest.json).
+Their SHA-256 hashes, model/index versions, and pinned MiniLM revision are
+checked offline before Python tests. Run this locally from `ai-service`:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_model_package
+```
+
+Actual local Phase 16 verification completed successfully:
+
+```text
+Python Ruff: passed
+Model package: MODEL_PACKAGE_VERIFIED 4 assets
+FastAPI pytest: 18 passed
+Laravel Pint: passed
+Laravel PHPUnit: 72 passed (225 assertions)
+Docker Compose configuration: passed
+CI YAML and secret-pattern checks: passed
+```
+
+Local Docker image build smoke tests were **not run** because Docker Desktop's
+Linux engine was stopped. GitHub Actions also has not run yet because this phase
+has not been committed or pushed. See
+[`docs/20_github_ci_and_model_packaging.md`](docs/20_github_ci_and_model_packaging.md)
+for clean-clone commands, CI troubleshooting, model-package limits, and safe
+branch/commit/PR/tag commands. No UAT sync, Git push, deployment, Gmail access,
+or paid API call was performed for Phase 16.

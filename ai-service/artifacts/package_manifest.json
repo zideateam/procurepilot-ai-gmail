@@ -1,0 +1,15 @@
+{
+  "asset_strategy": "versioned repository assets verified before tests and container build",
+  "package_version": "phase16-synthetic-assets-v1",
+  "assets": {
+    "artifacts/manifest.json": "8a0db61c5c2517fca6aba6c88d8dcd2deb631cbaa3abd29bd4375d0be11baecd",
+    "artifacts/procurement_category_model.joblib": "52185dacf43230e713cb3248500857592134ac1888a1003137de2ced57bae24a",
+    "policy_artifacts/index.faiss": "075464b1e5b67ed17d008d101ce881b65a81bff233b3c03636df0eadfd2577e5",
+    "policy_artifacts/metadata.json": "00e3919ec883ffb9c7be8d203d45b496d0298bbbba48a4555f5a622ef6ec2b6a"
+  },
+  "classifier_model_version": "phase07-synthetic-v1",
+  "rag_index_version": "phase09-fictional-policies-v1",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "embedding_revision": "bf3bf13ab40c3157080a7ab344c831b9ad18b5eb",
+  "data_origin": "synthetic_demo_only"
+}

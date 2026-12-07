@@ -7,9 +7,7 @@ class ProcurementExtractionDto
     public const INTENTS = ['PROCUREMENT_REQUEST', 'NON_PROCUREMENT', 'NEEDS_REVIEW'];
 
     /** @param array<string, mixed> $fields @param array<int, array<string, mixed>> $conflicts @param array<int, string> $missingFields */
-    public function __construct(public readonly string $intent, public readonly array $fields, public readonly array $conflicts, public readonly array $missingFields)
-    {
-    }
+    public function __construct(public readonly string $intent, public readonly array $fields, public readonly array $conflicts, public readonly array $missingFields) {}
 
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
@@ -46,6 +44,7 @@ class ProcurementExtractionDto
         if ($this->intent !== 'PROCUREMENT_REQUEST') {
             return false;
         }
+
         return array_diff(['items', 'total', 'currency', 'supplier'], array_keys($this->fields)) !== [];
     }
 

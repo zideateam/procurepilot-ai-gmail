@@ -2,6 +2,4 @@
 
 namespace App\Services\Extraction;
 
-class ExtractionValidationException extends ExtractionException
-{
-}
+class ExtractionValidationException extends ExtractionException {}

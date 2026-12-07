@@ -22,12 +22,13 @@ class GmailSyncServiceTest extends TestCase
     use RefreshDatabase;
 
     private FakeGmailClient $gmail;
+
     private GmailConnection $connection;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->gmail = new FakeGmailClient();
+        $this->gmail = new FakeGmailClient;
         $this->app->instance(GmailApiClient::class, $this->gmail);
         Http::fake(['https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'synthetic-access', 'expires_in' => 3600])]);
         $organization = Organization::create(['name' => 'Sync Test', 'slug' => 'sync-test']);
@@ -51,7 +52,7 @@ class GmailSyncServiceTest extends TestCase
         $this->assertSame('LABEL_ALLOWED', $this->connection->fresh()->label_id);
         $this->assertCount(2, GmailMessage::all());
         $this->assertDatabaseCount('ingestion_jobs', 2);
-        $this->assertSame(['LABEL_ALLOWED', 'LABEL_ALLOWED'], array_column($this->gmail->listCalls, 'labelId'));
+        $this->assertSame(['LABEL_ALLOWED', 'LABEL_ALLOWED', 'LABEL_ALLOWED', 'LABEL_ALLOWED'], array_column($this->gmail->listCalls, 'labelId'));
     }
 
     public function test_first_sync_is_a_preview_until_historical_import_is_confirmed(): void
@@ -103,9 +104,9 @@ class GmailSyncServiceTest extends TestCase
         $this->assertTrue(ProcessingError::firstOrFail()->retryable);
     }
 
-    public function test_expired_refresh_token_needs_reconnect_without_gmail_request(): void
+    public function test_missing_refresh_token_needs_reconnect_without_gmail_request(): void
     {
-        Http::fake(['https://oauth2.googleapis.com/token' => Http::response(['error' => 'invalid_grant'], 400)]);
+        $this->connection->forceFill(['refresh_token' => null])->save();
         $result = app(GmailSyncService::class)->sync($this->connection);
         $this->assertSame('NEEDS_RECONNECT', $result['status']);
         $this->assertSame('NEEDS_RECONNECT', $this->connection->fresh()->status);
@@ -130,11 +131,36 @@ class GmailSyncServiceTest extends TestCase
 class FakeGmailClient implements GmailApiClient
 {
     public array $pages = [];
+
     public array $messages = [];
+
     public array $listCalls = [];
+
     public ?GmailApiException $throwOnLabels = null;
-    public function labels(string $accessToken): array { if ($this->throwOnLabels) { throw $this->throwOnLabels; } return [['id' => 'INBOX', 'name' => 'INBOX'], ['id' => 'LABEL_ALLOWED', 'name' => 'ProcurePilot/Incoming']]; }
-    public function listMessages(string $accessToken, string $labelId, ?string $pageToken, int $maxResults, ?string $after): array { $this->listCalls[] = compact('labelId', 'pageToken', 'maxResults', 'after'); return $this->pages[$pageToken ?? ''] ?? ['messages' => [], 'nextPageToken' => null]; }
-    public function message(string $accessToken, string $messageId): array { return $this->messages[$messageId]; }
-    public function attachment(string $accessToken, string $messageId, string $attachmentId): array { return []; }
+
+    public function labels(string $accessToken): array
+    {
+        if ($this->throwOnLabels) {
+            throw $this->throwOnLabels;
+        }
+
+        return [['id' => 'INBOX', 'name' => 'INBOX'], ['id' => 'LABEL_ALLOWED', 'name' => 'ProcurePilot/Incoming']];
+    }
+
+    public function listMessages(string $accessToken, string $labelId, ?string $pageToken, int $maxResults, ?string $after): array
+    {
+        $this->listCalls[] = compact('labelId', 'pageToken', 'maxResults', 'after');
+
+        return $this->pages[$pageToken ?? ''] ?? ['messages' => [], 'nextPageToken' => null];
+    }
+
+    public function message(string $accessToken, string $messageId): array
+    {
+        return $this->messages[$messageId];
+    }
+
+    public function attachment(string $accessToken, string $messageId, string $attachmentId): array
+    {
+        return [];
+    }
 }

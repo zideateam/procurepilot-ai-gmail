@@ -6,27 +6,36 @@ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory as SpreadsheetFactory;
 use PhpOffice\PhpWord\IOFactory as WordFactory;
 use Smalot\PdfParser\Parser as PdfParser;
-use ZipArchive;
 use ZBateson\MailMimeParser\Message;
+use ZipArchive;
 
 class SafeEmailIngestionService
 {
     private const MAX_EMAIL_BYTES = 5_000_000;
+
     private const MAX_ATTACHMENT_BYTES = 10_000_000;
+
     private const MAX_TOTAL_ATTACHMENT_BYTES = 20_000_000;
+
     private const MAX_MIME_PARTS = 60;
+
     private const MAX_TEXT_BYTES = 100_000;
+
     private const MAX_ZIP_ENTRIES = 200;
+
     private const MAX_ZIP_UNCOMPRESSED_BYTES = 30_000_000;
+
     private const MAX_ZIP_RATIO = 50;
+
     private const MAX_PDF_PAGES = 40;
+
     private const MAX_SHEETS = 10;
+
     private const MAX_ROWS = 1_000;
+
     private const MAX_COLUMNS = 50;
 
-    public function __construct(private EvidenceBundleValidator $validator)
-    {
-    }
+    public function __construct(private EvidenceBundleValidator $validator) {}
 
     /** @return array<string, mixed> */
     public function parseEml(string $rawEml, string $gmailMessageId): array
@@ -84,6 +93,7 @@ class SafeEmailIngestionService
     {
         $extension = strtolower(pathinfo($source['filename'], PATHINFO_EXTENSION));
         $this->assertDeclaredAndSignature($content, $extension);
+
         return match ($extension) {
             'txt' => [$this->evidence('attachment_text', $this->cleanText($this->decodeText($content)), $source)],
             'pdf' => $this->parsePdf($content, $source),
@@ -119,7 +129,7 @@ class SafeEmailIngestionService
         }
         $path = $this->temporaryFile($content, 'pdf');
         try {
-            $document = (new PdfParser())->parseFile($path);
+            $document = (new PdfParser)->parseFile($path);
             $pages = $document->getPages();
             if (count($pages) === 0 || count($pages) > self::MAX_PDF_PAGES) {
                 throw new ParseRejected('pdf_page_limit');
@@ -134,6 +144,7 @@ class SafeEmailIngestionService
             if ($evidence === []) {
                 throw new ParseRejected('scanned_or_no_extractable_pdf_text');
             }
+
             return $evidence;
         } catch (ParseRejected $exception) {
             throw $exception;
@@ -177,6 +188,7 @@ class SafeEmailIngestionService
                 }
             }
             $spreadsheet->disconnectWorksheets();
+
             return $evidence;
         } catch (ParseRejected $exception) {
             throw $exception;
@@ -197,6 +209,7 @@ class SafeEmailIngestionService
             if ($text === '') {
                 throw new ParseRejected('empty_docx');
             }
+
             return $text;
         } catch (ParseRejected $exception) {
             throw $exception;
@@ -210,7 +223,7 @@ class SafeEmailIngestionService
     private function inspectZip(string $content, array $requiredEntries, string $macroError): void
     {
         $path = $this->temporaryFile($content, 'zip');
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         try {
             if ($zip->open($path) !== true || $zip->numFiles > self::MAX_ZIP_ENTRIES) {
                 throw new ParseRejected('unsafe_zip_container');
@@ -253,6 +266,7 @@ class SafeEmailIngestionService
                 $text .= ' '.$this->collectWordText([$element->getTextObject()]);
             }
         }
+
         return $text;
     }
 
@@ -274,18 +288,21 @@ class SafeEmailIngestionService
             @unlink($target);
             throw new ParseRejected('temporary_storage_failure');
         }
+
         return $target;
     }
 
     private function decodeText(string $content): string
     {
         $encoding = mb_detect_encoding($content, ['UTF-8', 'Windows-1252', 'ISO-8859-1'], true) ?: 'UTF-8';
+
         return mb_convert_encoding($content, 'UTF-8', $encoding);
     }
 
     private function cleanText(string $text): string
     {
         $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/u', ' ', $text) ?? '';
+
         return trim(mb_strcut($text, 0, self::MAX_TEXT_BYTES, 'UTF-8'));
     }
 

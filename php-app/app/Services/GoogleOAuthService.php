@@ -78,6 +78,7 @@ class GoogleOAuthService
     public function accessToken(GmailConnection $connection): string
     {
         if ($connection->status !== 'CONNECTED' || ! $connection->refresh_token) {
+            $connection->forceFill(['status' => 'NEEDS_RECONNECT'])->save();
             throw new AuthorizationException('Gmail requires reconnection.');
         }
         try {

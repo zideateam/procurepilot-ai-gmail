@@ -3,8 +3,8 @@
 namespace App\Services\Gmail;
 
 use Google\Client;
-use Google\Service\Gmail;
 use Google\Service\Exception as GoogleServiceException;
+use Google\Service\Gmail;
 
 class GoogleGmailApiClient implements GmailApiClient
 {
@@ -22,6 +22,7 @@ class GoogleGmailApiClient implements GmailApiClient
         $parameters = array_filter(['labelIds' => [$labelId], 'pageToken' => $pageToken, 'maxResults' => $maxResults, 'q' => $after ? "after:$after" : null]);
         try {
             $result = $this->service($accessToken)->users_messages->listUsersMessages('me', $parameters);
+
             return ['messages' => array_map(fn ($message) => ['id' => $message->getId(), 'threadId' => $message->getThreadId()], $result->getMessages() ?? []), 'nextPageToken' => $result->getNextPageToken()];
         } catch (GoogleServiceException $exception) {
             throw new GmailApiException('Gmail message list request failed.', $exception->getCode());
@@ -48,8 +49,9 @@ class GoogleGmailApiClient implements GmailApiClient
 
     private function service(string $accessToken): Gmail
     {
-        $client = new Client();
+        $client = new Client;
         $client->setAccessToken($accessToken);
+
         return new Gmail($client);
     }
 }

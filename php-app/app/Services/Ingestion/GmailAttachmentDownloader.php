@@ -8,9 +8,7 @@ class GmailAttachmentDownloader
 {
     private const MAX_ATTACHMENT_BYTES = 10_000_000;
 
-    public function __construct(private GmailApiClient $gmail)
-    {
-    }
+    public function __construct(private GmailApiClient $gmail) {}
 
     /** @return array{content:string,source:array{gmail_message_id:string,mime_part:string,attachment_id:string,sha256:string}} */
     public function download(string $accessToken, string $gmailMessageId, string $mimePart, string $attachmentId): array

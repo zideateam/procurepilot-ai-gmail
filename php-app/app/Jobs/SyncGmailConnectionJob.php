@@ -14,9 +14,7 @@ class SyncGmailConnectionJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public function __construct(public int $connectionId, public bool $dryRun = false, public bool $confirmHistorical = false)
-    {
-    }
+    public function __construct(public int $connectionId, public bool $dryRun = false, public bool $confirmHistorical = false) {}
 
     public function handle(GmailSyncService $sync): void
     {

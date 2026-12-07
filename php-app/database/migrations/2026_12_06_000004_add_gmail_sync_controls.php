@@ -14,6 +14,7 @@ return new class extends Migration
             $table->timestamp('historical_import_confirmed_at')->nullable()->after('sync_cursor');
         });
     }
+
     public function down(): void
     {
         Schema::table('gmail_connections', fn (Blueprint $table) => $table->dropColumn(['first_sync_window_days', 'per_run_message_cap', 'historical_import_confirmed_at']));
