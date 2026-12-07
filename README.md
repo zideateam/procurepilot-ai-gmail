@@ -434,3 +434,47 @@ with a readiness wait before it can be claimed as passed. No UAT
 synchronization, Render request, Gmail access, OAuth authorization, paid OpenAI
 call, deployment, or Git push was performed. See
 [`docs/11_hybrid_workflow.md`](docs/11_hybrid_workflow.md).
+
+## Phase 12: Laravel monitoring and human-review UI
+
+Phase 12 adds Laravel Blade pages that read only the local Laravel database:
+the monitoring dashboard, imported-message inbox, per-message processing and
+safe-evidence view, requisition review page, Gmail settings, and a finance-only
+approval inbox. The browser does not call Render, Gmail, or OpenAI directly.
+
+The settings page explains the label-only application restriction and the
+privacy limitation of Google's restricted `gmail.readonly` scope. Sync Now is
+CSRF-protected and rate-limited. Tenant checks deny cross-organization records;
+only `finance_approver` and `administrator` roles can record a final human
+approval or rejection. Every decision is stored as a Laravel audit event, and
+no page can issue a purchase order.
+
+For safe local demonstration, a separate synthetic finance account was created
+in the ignored local SQLite database:
+
+```text
+Email: local-finance-approver@example.test
+Password: synthetic-password
+Role: finance_approver
+```
+
+The local SQLite file was created and migrated after Laravel reported it was
+missing. New local registrations now create an organization automatically; the
+one previously registered local user was assigned to a local development
+organization. The approval inbox Blade template was repaired and Laravel
+successfully compiled the views with `artisan view:cache`.
+
+Run the local application with XAMPP PHP:
+
+```powershell
+cd C:\Users\SUER\Documents\Procure_Pilot_AI\php-app
+C:\xampp\php\php.exe -c C:\xampp\php\php.ini artisan serve
+```
+
+Then visit `/dashboard`, `/procurement/inbox`, `/settings/gmail`, and
+`/procurement/approvals`. Do not connect Gmail without separate explicit
+approval. The complete Phase 12 gate is still open: editable draft and conflict
+resolution forms, dedicated category/policy/business-check presentation, and
+executed feature tests remain required. No UAT sync, deployment, Git action,
+Gmail connection, paid OpenAI call, or Render request was performed for Phase
+12.

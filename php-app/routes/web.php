@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\GmailConnectionController;
 use App\Http\Controllers\ProcurementBusinessController;
+use App\Http\Controllers\ProcurementReviewController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,11 +10,14 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', [ProcurementReviewController::class, 'dashboard'])->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/procurement/inbox', [ProcurementReviewController::class, 'inbox'])->name('procurement.inbox');
+    Route::get('/procurement/messages/{message}', [ProcurementReviewController::class, 'message'])->name('procurement.messages.show');
+    Route::get('/procurement/requisitions/{requisition}', [ProcurementReviewController::class, 'requisition'])->name('procurement.requisitions.show');
+    Route::get('/procurement/approvals', [ProcurementReviewController::class, 'approvalInbox'])->name('procurement.approvals');
+    Route::post('/procurement/approvals/{step}', [ProcurementReviewController::class, 'decide'])->name('procurement.approvals.decide');
     Route::prefix('internal/procurement')->controller(ProcurementBusinessController::class)->group(function () {
         Route::get('/suppliers', 'suppliers');
         Route::get('/budget', 'budget');
@@ -28,7 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/gmail/connect', [GmailConnectionController::class, 'connect'])->name('gmail.connect');
     Route::get('/gmail/callback', [GmailConnectionController::class, 'callback'])->name('gmail.callback');
     Route::post('/gmail/disconnect', [GmailConnectionController::class, 'disconnect'])->name('gmail.disconnect');
-    Route::post('/gmail/sync-now', [GmailConnectionController::class, 'syncNow'])->name('gmail.sync-now');
+    Route::post('/gmail/sync-now', [GmailConnectionController::class, 'syncNow'])->middleware('throttle:6,1')->name('gmail.sync-now');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
