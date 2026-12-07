@@ -1,48 +1,66 @@
-# Demo Plan and Viva Guide
+# Phase 18 Demonstration and 5–7 Minute Viva Guide
 
-## Demonstration boundary
+## Demonstration safety boundary
 
-Phase 00 creates this plan only. The eventual demonstration must use synthetic
-`.eml` fixtures, fictional quotations and demo accounts unless the mailbox owner
-separately authorizes a configured live Gmail demonstration. Do not claim that
-Gmail, OpenAI, Render, models or deployment have been exercised yet.
+Use synthetic `.eml` fixtures, fictional quotations, synthetic policy files and
+demo accounts. Do not show personal Gmail, real supplier data, OAuth tokens,
+OpenAI keys or browser developer tools containing secrets. A live Gmail demo is
+optional and requires a separate explicit owner approval, configured Google
+OAuth, accepted restricted-scope privacy risk, and a verified deployment.
 
-## Six safe demo scenarios
+## What can be demonstrated honestly today
 
-| Scenario | Synthetic input | Expected demonstration outcome |
+| Item | Evidence | What to say |
 | --- | --- | --- |
-| Email body only | Labelled message requesting four laptops, estimated BDT 300,000. | Reviewable draft with source reference, category suggestion, policy citations and human approval pending. |
-| Excel quotation | Labelled request with an XLSX quotation. | Itemized lines and checked totals with sheet/cell evidence. |
-| PDF quotation | Labelled request with an extractable PDF quotation. | Supplier/items and PDF page evidence; no OCR claim. |
-| Conflicting totals | Body says BDT 300,000; PDF says BDT 340,000. | Conflict flag and review task; neither value is silently selected. |
-| Unrelated labelled email | A labelled social or administrative message. | LLM intent gate results in ignored/review state, never a purchase draft. |
-| Wrong-role approval | Reviewer attempts approval; finance approver then reviews. | Reviewer is denied; authorized finance role can make the final recorded decision. |
+| Architecture | `docs/03_architecture.md` | Laravel/PHP owns Gmail, parsing, OpenAI extraction, MySQL and approval. Render is ML/RAG only. |
+| Original classifier | `docs/08_classifier_evaluation.md` | It is TF-IDF + Logistic Regression trained on 48 synthetic rows; held-out macro F1 is 0.5333 on 12 synthetic rows, not production accuracy. |
+| RAG | `docs/09_rag_evaluation.md` | MiniLM is pretrained; FAISS searches seven fictional policies and returns citations or abstains. |
+| Python test evidence | `docs/21_final_evidence_matrix.md` | Ruff, package verification and 18 pytest tests passed locally on 7 December 2026. |
+| JMeter smoke evidence | `docs/14_jmeter_load_report.md` | Two synthetic local samples had zero errors; this is not a load study. |
+| Deployment plan | `docs/16_render_cpanel_deployment.md` | No deployment occurred; cPanel, costs, CI and OAuth approval remain prerequisites. |
 
-## Additional negative-test checklist
+The Laravel suite must not be presented as freshly passing in this audit: Pint
+passed, but PHPUnit was blocked because PHP could not read `vendor/autoload.php`.
 
-- Unlabelled personal email is not imported.
-- Expired OAuth reaches a reconnect state.
-- Replaying a Gmail message does not create a second draft.
-- Malformed PDF/XLSX is safely rejected or quarantined.
-- Insufficient budget is blocked or sent to review.
-- A user from another company cannot view the record or policy evidence.
-- Prompt-injection text cannot cause approval, tool use, external calls or writes.
+## Six synthetic scenarios
 
-## Suggested 5–7 minute viva sequence
+| Scenario | Input | Expected safe outcome |
+| --- | --- | --- |
+| Body-only request | Four laptops, estimated BDT 300,000 | Reviewable draft with source mapping; human approval still pending. |
+| XLSX quotation | Synthetic labelled request with quotation | Item lines/totals and source evidence; formulas are not executed. |
+| Extractable PDF | Synthetic supplier quote | Supplier/items with page evidence; no OCR claim. |
+| Conflicting totals | Body BDT 300,000; PDF BDT 340,000 | Traceable conflict/review task; no silent selection. |
+| Unrelated labelled email | Social/administrative fixture | Ignored or review state; never a procurement draft. |
+| Wrong-role approval | Reviewer attempts final decision | Denied; only authorized finance role can record a human decision. |
 
-1. Explain the business problem and the five actor roles (45 seconds).
-2. Show the PHP-first diagram and explain that Laravel owns Gmail, OpenAI,
-   business records and approvals; Render handles only ML/RAG (60 seconds).
-3. Run the body-only and Excel scenarios with synthetic evidence (90 seconds).
-4. Show the conflict and unrelated-email safety outcomes (75 seconds).
-5. Demonstrate role separation and state that human approval is final (60 seconds).
-6. Explain privacy: label-only application filtering, restricted Gmail scope,
-   data minimization and no raw mailbox content sent to Render (45 seconds).
-7. State honest limitations, actual test evidence and any blockers (45 seconds).
+## Suggested 5–7 minute script
 
-## Presenter evidence checklist
+1. **Problem (40 seconds):** Explain that procurement requests arrive in an
+   inbox with inconsistent text/attachments and require traceability, not
+   automatic purchasing.
+2. **Architecture (60 seconds):** Show `docs/03_architecture.md`. State the
+   PHP-first ownership boundary and three separate AI roles: direct PHP OpenAI
+   extraction, original classifier, and pretrained MiniLM/FAISS retrieval.
+3. **Evidence (70 seconds):** Show `docs/08_classifier_evaluation.md`,
+   `docs/09_rag_evaluation.md`, and the Phase 18 evidence matrix. Explain the
+   synthetic dataset/corpus limitations.
+4. **Safe workflow (90 seconds):** Use synthetic fixtures to describe the
+   body-only, XLSX and conflicting-total paths. Emphasize validation, durable
+   state, citations, tenant rules and mandatory human approval.
+5. **Security and privacy (50 seconds):** Explain label-only filtering,
+   restricted `gmail.readonly` scope, data minimization and no raw email sent to
+   Render. Show `docs/11_security_threat_model.md`.
+6. **Testing and limits (50 seconds):** Show the Python test result and
+   JMeter smoke report. State the blocked Laravel test and missing live/deploy
+   evidence plainly.
+7. **Handoff (30 seconds):** Show the Render/cPanel plan and request separate
+   authorization before OAuth, paid API, Render or cPanel activity.
 
-Before any future demo, prepare screenshots or recordings of real test results,
-fixture names, exact commands, logs with redaction, model version/evaluation
-evidence, and approval audit records. Clearly label anything not run as
-`NOT MEASURED` or `NOT IMPLEMENTED`.
+## Presenter checklist
+
+- [ ] Show only synthetic data and redacted logs.
+- [ ] State that no purchase order is issued automatically.
+- [ ] Use exact measured metrics; never replace them with an estimate.
+- [ ] Label all missing screenshots, live results, hardware metrics and
+  deployments as `NOT AVAILABLE` or `NOT MEASURED`.
+- [ ] Keep `AI_USAGE.md` visible when explaining AI assistance and runtime AI.

@@ -1,70 +1,55 @@
-# Costs, Limitations and Unresolved Prerequisites
+# Phase 18 Costs, Limitations and Unresolved Prerequisites
 
-## Cost categories to measure later
+## Cost categories — obtain current quotations before approval
 
-No prices, invoices or usage measurements are available in Phase 00. The project
-must record actual usage and limits later rather than invent fixed costs.
+No provider price, invoice, token-use total, or hosting charge is recorded in
+this repository. Use current provider/host information before spending money.
 
-| Category | What must be checked |
+| Category | Decision or measurement needed |
 | --- | --- |
-| cPanel/PHP hosting | PHP version, extensions, Composer/SSH availability, cron frequency, queue-worker support, MySQL capacity and outbound TLS. |
-| Render | CPU/RAM needs for classifier and RAG, service uptime, secret handling and ephemeral-disk limitations for model/index updates. |
-| Gmail/Google | OAuth consent configuration, test-user rules, restricted-scope verification/security-assessment implications and API quota. |
-| OpenAI | Server-side extraction token usage, API limits, privacy/retention settings and cost based on actual measured requests. |
-| Storage and backup | Encrypted private evidence storage, retention/deletion, database backups and bandwidth. |
-| Operations | Monitoring, logs, incident recovery and maintenance time. |
+| cPanel/PHP hosting | Confirm PHP/extensions, Composer/SSH, one-minute cron, durable queue worker, MySQL capacity, outgoing HTTPS, backups and document-root support. |
+| Render | Select an instance only after measuring CPU/RAM for model/index loading; budget uptime, bandwidth and logs. Render is ML/RAG only. |
+| Google/Gmail | Confirm OAuth consent configuration, test-user rules, restricted-scope verification/security-review implications and quota. |
+| OpenAI | Estimate server-side extraction tokens from approved synthetic/staging measurements, then approve billing/privacy settings separately. |
+| Storage/backups | Budget encrypted private attachments/evidence, MySQL backups, restore testing and retention/deletion work. |
+| Operations | Allocate monitoring, alerting, incident response, model-release and secret-rotation effort. |
 
-## Key limitations
+## Measured evidence versus planning estimates
 
-- A Gmail label limits what the application processes but does not necessarily
-  limit what the requested restricted OAuth scope can technically read.
-- Gmail public-use approval and security review are not assumed.
-- PDFs are only supported when text extraction is practical; scanned-PDF OCR is
-  outside the MVP.
-- Legacy XLS is unavailable unless a compatible safe parser is proven in the
-  target PHP/cPanel environment.
-- LLM extraction and ML/RAG are advisory. They can be wrong, incomplete or
-  affected by ambiguous inputs, so PHP validation and human approval remain
-  mandatory.
-- The classifier needs original labelled data and held-out evaluation before any
-  quality claim. MiniLM is pretrained, not trained by this project.
-- Policy RAG may abstain or retrieve incomplete context; cited evidence still
-  needs reviewer judgement.
-- cPanel restrictions may prevent a durable five-minute queue/worker design;
-  feasibility must be tested before it is promised.
-- Render's ephemeral filesystem cannot be assumed to preserve changed model or
-  FAISS assets; versioned deployment artifacts are required.
-- The system does not handle multi-account SaaS onboarding, automatic POs,
-  automatic approval, Gmail sending/deleting, mailbox-wide scanning or OCR.
-
-## Security boundaries and residual risks
-
-| Boundary | Required control | Remaining risk/prerequisite |
+| Area | Current evidence | Limitation |
 | --- | --- | --- |
-| Gmail to Laravel | OAuth state/PKCE as applicable, encrypted refresh tokens, label-ID filtering, idempotency, bounded retries. | Restricted scope and real consent/verification requirements must be reviewed. |
-| Parsing | MIME/type checks, resource limits, safe libraries and no macro/formula/script execution. | Parser compatibility and malware scanning integration need later validation. |
-| Laravel to OpenAI | Server-only key, minimized/redacted evidence, strict schema validation. | Actual retention/privacy configuration and paid API behavior must be confirmed before use. |
-| Laravel to Render | Authenticated HTTPS and sanitized structured fields only. | Token rotation, rate limits and network resilience require implementation/testing. |
-| Render ML/RAG | Scoped policy metadata and source citations. | Retrieval quality, authorization filtering and model artifacts require evaluation. |
-| Laravel/MySQL | Tenant/role checks, arithmetic and immutable approval audit. | Database migrations, backups and access controls are not implemented yet. |
+| Classifier | Synthetic held-out accuracy 0.5833 and macro F1 0.5333 on 12 rows | Too small and synthetic for business-quality claims. |
+| Policy RAG | Fictional-corpus Recall@3 1.0000, MRR@3 0.9750, citation correctness@3 1.0000 | Deliberately aligned fictional corpus, not a private-policy evaluation. |
+| JMeter | 2 synthetic local samples, 0 errors, average 749 ms | Not a multi-user or percentile/resource study. |
+| Hardware | CPU/RAM/GPU/disk planning estimates in `docs/12_cpu_gpu_ram_requirements.md` | No measured CPU, RAM, GPU, disk or Render memory result. |
+| CI/deployment | Local Python validation passed in Phase 18 | Earlier observed GitHub Actions Python package-hash failure is unresolved; no green remote CI/deployment evidence. |
 
-## Phase 00 unresolved prerequisites
+## Non-negotiable limitations and safety controls
 
-1. Confirm cPanel's PHP version, required extensions (`curl`, `json`,
-   `mbstring`, `openssl`, `zip`, fileinfo and database driver), Composer,
-   cron/worker capability and PDF/Excel support.
-2. Choose the exact approved OAuth redirect URI, consent configuration and
-   Gmail testing/verification path before requesting access.
-3. Define retention, deletion, encryption, backup and privacy notices.
-4. Obtain or create lawful synthetic training data and policies, then measure
-   held-out classifier and RAG quality.
-5. Decide authenticated service-token rotation and tenancy rules for Laravel to
-   Render.
-6. Measure CPU, memory, storage, performance and real costs only after later
-   implementation and approved testing.
+- The `ProcurePilot/Incoming` label is an application filter, not an OAuth
+  scope boundary. The restricted `gmail.readonly` permission can technically
+  access more mailbox content than the label. Obtain informed consent and any
+  required Google verification before public use.
+- No personal Gmail, paid OpenAI request, Render deployment, cPanel deployment
+  or production backup/restore is evidenced in this project audit.
+- Render has ephemeral disk. Classifier and FAISS artifacts must be packaged,
+  hash-verified, immutable release assets; never mutable service-disk state.
+- Shared cPanel restrictions can prevent a persistent worker or reliable
+  five-minute end-to-end sync. Do not claim the schedule works until confirmed
+  on the chosen host.
+- PDFs are supported only where safe text extraction is practical; scanned-PDF
+  OCR is out of scope. Legacy XLS support is limited to the verified parser and
+  target-host compatibility still needs confirmation.
+- LLM, classifier and RAG results are advisory. PHP validates schemas,
+  arithmetic, source traceability, tenant/role rules and business policy; an
+  authorized human makes the final approval. No automatic PO exists.
 
-## Current evidence status
+## Outstanding release gates
 
-Only Phase 00 documentation has been produced. No Gmail authorization, mailbox
-read, API request, model training, evaluation, deployment, load test or live
-server change has taken place.
+1. Repair/re-run GitHub CI until the model package verifier is green remotely.
+2. Resolve the local PHP `vendor/autoload.php` readability problem and rerun
+   Laravel PHPUnit.
+3. Confirm cPanel prerequisites and queue/cron limitations with the host.
+4. Approve retention, backups, restore objectives, incident contacts and costs.
+5. Obtain separate written approval before OAuth, Gmail access, OpenAI billing,
+   Render deployment, cPanel deployment, or real data use.

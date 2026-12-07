@@ -604,8 +604,8 @@ CI YAML and secret-pattern checks: passed
 ```
 
 Local Docker image build smoke tests were **not run** because Docker Desktop's
-Linux engine was stopped. GitHub Actions also has not run yet because this phase
-has not been committed or pushed. See
+Linux engine was stopped. A later observed GitHub Actions run was not green: its
+Python job reported `model_package_asset_hash_mismatch`. See
 [`docs/20_github_ci_and_model_packaging.md`](docs/20_github_ci_and_model_packaging.md)
 for clean-clone commands, CI troubleshooting, model-package limits, and safe
 branch/commit/PR/tag commands. No UAT sync, Git push, deployment, Gmail access,
@@ -641,3 +641,31 @@ or production backup was performed for Phase 17. The current GitHub Actions CI
 state is not deployment-ready: the observed Python check reported
 `model_package_asset_hash_mismatch`; resolve and re-run CI before approving a
 release.
+
+## Phase 18: Final evidence audit and teacher demonstration
+
+Phase 18 finalizes the honest assignment handoff. The complete criterion-to-path,
+command and evidence/limitation mapping is in
+[`docs/21_final_evidence_matrix.md`](docs/21_final_evidence_matrix.md), and the
+5–7 minute synthetic-only teacher script is in
+[`docs/18_demo_and_viva.md`](docs/18_demo_and_viva.md). The AI-building versus
+runtime-AI disclosure is in [`AI_USAGE.md`](AI_USAGE.md).
+
+Three runtime AI roles remain distinct: Laravel/PHP can make the direct,
+server-side OpenAI extraction call after parsing; the project-trained TF-IDF +
+Logistic Regression classifier provides an advisory category; and pretrained
+MiniLM + FAISS returns cited fictional policy passages or abstains. Laravel
+remains responsible for evidence, deterministic business rules, tenant/role
+checks and human approval.
+
+Actual Phase 18 offline verification on 2026-12-07: Ruff passed, model package
+verification reported `MODEL_PACKAGE_VERIFIED 4 assets`, and Python pytest
+reported **18 passed** (with 57 dependency deprecation warnings). Laravel Pint
+passed. Laravel PHPUnit did **not** run because local PHP could not read
+`php-app/vendor/autoload.php`; this is a blocker, not a passing result.
+
+No screenshot/recording, personal Gmail action, paid OpenAI request, Render or
+cPanel deployment, production backup/restore, full Docker image build, or
+multi-user JMeter measurement is claimed. See
+[`docs/19_costs_and_limitations.md`](docs/19_costs_and_limitations.md) for the
+remaining approval gates and known limits.

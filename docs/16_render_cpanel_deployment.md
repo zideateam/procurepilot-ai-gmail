@@ -23,11 +23,12 @@ Laravel's private storage and database, subject to the retention decision below.
 
 ## 2. Render service plan (ML and RAG only)
 
-Create a Render **private web service** only after approval. Build from the
-`ai-service` directory and use the repository's Dockerfile, which preloads the
-MiniLM dependency during image build. Render must provide its assigned `PORT` to
-the process; before an actual deployment, amend the start command or Docker
-entrypoint to bind Uvicorn to `$PORT` rather than assuming local port 8001.
+Create a Render **private web service** only after approval. It runs **only
+model classification and policy RAG**. Build from the `ai-service` directory and
+use the repository's Dockerfile, which preloads the MiniLM dependency during
+image build. Render must provide its assigned `PORT` to the process; before an
+actual deployment, amend the start command or Docker entrypoint to bind Uvicorn
+to `$PORT` rather than assuming local port 8001.
 
 The release image must contain these immutable, versioned assets together:
 
