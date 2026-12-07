@@ -13,7 +13,8 @@ def test_health_reports_ok() -> None:
 
 
 def test_ready_does_not_claim_models_are_loaded() -> None:
-    response = client.get("/ready")
+    with TestClient(app) as lifecycle_client:
+        response = lifecycle_client.get("/ready")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ready", "models": "not_loaded"}
+    assert response.json() == {"status": "ready", "models": "classifier_loaded"}

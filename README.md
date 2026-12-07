@@ -259,3 +259,44 @@ See [`docs/08_classifier_evaluation.md`](docs/08_classifier_evaluation.md) and
 [`ai-service/ml/DATASET_SCHEMA.md`](ai-service/ml/DATASET_SCHEMA.md) for the
 full actual evaluation, grouping controls, reproduction steps, and future
 anonymized-data guidance.
+
+## Phase 08: Protected classifier API
+
+Phase 08 makes the saved Phase 07 classifier available through a local FastAPI
+API. The service loads the existing joblib artifact once when it starts and
+checks its SHA-256 value against `manifest.json` before it can serve requests.
+It does not retrain the model for each request.
+
+- `POST /v1/classify` requires the server-side
+  `X-ProcurePilot-Service-Key` header and accepts only one sanitized text field
+  of 1 to 4,000 characters.
+- The response contains an internal request ID, category, model version,
+  probability scores, confidence, a limitation notice, and `needs_review`.
+- Empty content is rejected. Text with no known model vocabulary safely
+  abstains. Low-confidence predictions remain marked for human review.
+- The FastAPI service does not access Gmail, OAuth credentials, OpenAI,
+  Laravel/MySQL records, approval decisions, or scheduled jobs.
+- `POST /v1/analyze-procurement` is a strictly typed, structured-fields-only
+  reservation for Phase 11. It rejects raw email/OAuth-style fields and returns
+  HTTP 501 until that later phase is explicitly started.
+
+One actual local FastAPI test used the saved artifact with the synthetic text
+`purchase network switches and cables for the office`. It returned
+`IT Equipment` with confidence `0.22052521724826735` and
+`needs_review: true`. This is a reproducible demonstration only, not a claim
+of real-world model quality.
+
+```powershell
+cd ai-service
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m compileall -q app
+```
+
+The Phase 08 local result was **9 tests passed** and Ruff reported **All checks
+passed**. Dependency deprecation warnings from Starlette/joblib/NumPy were
+reported but did not fail the checks. No UAT sync, deployment, GitHub push,
+Gmail access, OAuth authorization, or paid OpenAI call was performed.
+
+See [`docs/09_classifier_api_boundary.md`](docs/09_classifier_api_boundary.md)
+for the API boundary, authentication requirement, and security details.

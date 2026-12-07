@@ -1,11 +1,41 @@
-"""Minimal FastAPI service for the Phase 01 foundation."""
+"""Protected ML-only FastAPI service; it never accesses Gmail or OpenAI."""
 
-from fastapi import FastAPI
+from __future__ import annotations
+
+import logging
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import Depends, FastAPI, HTTPException, status
+
+from app.contracts import AnalyzeProcurementRequest, ClassifyRequest, ClassifyResponse
+from app.model_store import LoadedClassifier, load_classifier
+from app.security import require_service_key
+
+logger = logging.getLogger("procurepilot.ai")
+DEFAULT_ARTIFACT_DIR = Path(__file__).resolve().parents[1] / "artifacts"
+ARTIFACT_DIR = Path(os.getenv("CLASSIFIER_ARTIFACT_DIR", DEFAULT_ARTIFACT_DIR))
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        app.state.classifier = load_classifier(ARTIFACT_DIR)
+        app.state.classifier_error = None
+        logger.info("classifier_loaded version=%s", app.state.classifier.version)
+    except RuntimeError as error:
+        app.state.classifier = None
+        app.state.classifier_error = str(error)
+        logger.warning("classifier_unavailable reason=%s", app.state.classifier_error)
+    yield
 
 app = FastAPI(
     title="ProcurePilot AI Service",
-    version="0.1.0",
-    description="Phase 01 health endpoints only; no Gmail or OpenAI access.",
+    version="0.8.0",
+    description="Phase 08 ML endpoints only; no Gmail, OpenAI extraction, or business writes.",
+    lifespan=lifespan,
 )
 
 
@@ -17,5 +47,73 @@ def health() -> dict[str, str]:
 
 @app.get("/ready", tags=["health"])
 def ready() -> dict[str, str]:
-    """Report Phase 01 readiness without claiming a model is loaded."""
-    return {"status": "ready", "models": "not_loaded"}
+    """Report classifier readiness without exposing artifact paths or errors."""
+    if app.state.classifier is None:
+        return {"status": "not_ready", "models": "unavailable"}
+    return {"status": "ready", "models": "classifier_loaded"}
+
+
+@app.post(
+    "/v1/classify",
+    response_model=ClassifyResponse,
+    dependencies=[Depends(require_service_key)],
+    tags=["classification"],
+)
+def classify(request: ClassifyRequest) -> ClassifyResponse:
+    """Classify bounded sanitized text with the startup-loaded local artifact."""
+    classifier: LoadedClassifier | None = app.state.classifier
+    if classifier is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="classifier_unavailable",
+        )
+    request_id = uuid4()
+    vectorizer = classifier.pipeline.named_steps["tfidf"]
+    if vectorizer.transform([request.text]).nnz == 0:
+        logger.info("classification_abstained request_id=%s reason=unknown_vocabulary", request_id)
+        return ClassifyResponse(
+            request_id=request_id,
+            category=None,
+            model_version=classifier.version,
+            probabilities={},
+            confidence=0.0,
+            needs_review=True,
+            confidence_limitation="No known vocabulary matched; classification abstained.",
+        )
+    probabilities = classifier.pipeline.predict_proba([request.text])[0]
+    labels = classifier.pipeline.classes_
+    score_map = {
+        str(label): float(score) for label, score in zip(labels, probabilities, strict=True)
+    }
+    category, confidence = max(score_map.items(), key=lambda score: score[1])
+    threshold = float(os.getenv("CLASSIFIER_CONFIDENCE_THRESHOLD", "0.55"))
+    needs_review = confidence < threshold
+    logger.info(
+        "classification_completed request_id=%s category=%s needs_review=%s",
+        request_id,
+        category,
+        needs_review,
+    )
+    return ClassifyResponse(
+        request_id=request_id,
+        category=category,
+        model_version=classifier.version,
+        probabilities=score_map,
+        confidence=confidence,
+        needs_review=needs_review,
+        confidence_limitation=(
+            "Synthetic-only model metrics are limited; human review remains required for "
+            "low confidence."
+        ),
+    )
+
+
+@app.post(
+    "/v1/analyze-procurement",
+    dependencies=[Depends(require_service_key)],
+    tags=["reserved"],
+    status_code=status.HTTP_501_NOT_IMPLEMENTED,
+)
+def analyze_procurement(_: AnalyzeProcurementRequest) -> dict[str, str]:
+    """Reserve the structured-only contract for Phase 11; do not implement it now."""
+    return {"detail": "reserved_for_phase_11"}
