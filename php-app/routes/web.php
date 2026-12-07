@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\GmailConnectionController;
+use App\Http\Controllers\ProcurementBusinessController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,16 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::prefix('internal/procurement')->controller(ProcurementBusinessController::class)->group(function () {
+        Route::get('/suppliers', 'suppliers');
+        Route::get('/budget', 'budget');
+        Route::get('/duplicates', 'duplicates');
+        Route::get('/price-variance', 'priceVariance');
+        Route::post('/requisitions', 'create');
+        Route::put('/requisitions/{requisition}', 'update');
+        Route::post('/requisitions/{requisition}/submit', 'submit');
+        Route::get('/requisitions/{requisition}/approval-status', 'approvalStatus');
+    });
     Route::get('/settings/gmail', [GmailConnectionController::class, 'show'])->name('gmail.settings');
     Route::get('/gmail/connect', [GmailConnectionController::class, 'connect'])->name('gmail.connect');
     Route::get('/gmail/callback', [GmailConnectionController::class, 'callback'])->name('gmail.callback');
