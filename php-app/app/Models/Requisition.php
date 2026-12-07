@@ -10,7 +10,7 @@ class Requisition extends Model
 {
     use BelongsToOrganization;
 
-    protected $fillable = ['organization_id', 'requester_user_id', 'gmail_message_id', 'supplier_id', 'category_id', 'reference', 'department', 'status', 'estimated_total', 'currency', 'human_review_required'];
+    protected $fillable = ['organization_id', 'requester_user_id', 'gmail_message_id', 'supplier_id', 'category_id', 'reference', 'department', 'status', 'estimated_total', 'currency', 'human_review_required', 'idempotency_key', 'policy_version'];
 
     protected function casts(): array
     {
@@ -20,5 +20,10 @@ class Requisition extends Model
     public function approvalSteps(): HasMany
     {
         return $this->hasMany(ApprovalStep::class);
+    }
+
+    public function lineItems(): HasMany
+    {
+        return $this->hasMany(LineItem::class);
     }
 }

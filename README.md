@@ -350,3 +350,42 @@ authorization, OpenAI call, business-record write, or approval action occurred.
 
 See [`docs/09_rag_evaluation.md`](docs/09_rag_evaluation.md) for the complete
 RAG design, exact evaluation, commands, and limitations.
+
+## Phase 10: Secure Laravel procurement business tools
+
+Phase 10 adds Laravel-owned procurement business tools. These are the only
+components that calculate totals, check budgets, create requisition drafts,
+record audit events, and create human approval steps. The FastAPI classifier
+and RAG service cannot write Laravel/MySQL data or approve anything.
+
+- Tenant-scoped services provide supplier lookup, available budget, possible
+  duplicate requisitions, historical price variance, draft creation/update,
+  submission, and read-only approval status.
+- Draft creation uses a unique idempotency key. Repeating the same key returns
+  the same draft instead of creating a duplicate requisition.
+- Laravel calculates every quantity × unit amount line total and validates the
+  overall total. Supplied browser, LLM, classifier, or RAG totals cannot replace
+  the deterministic calculation.
+- Supplier and category references must belong to the authenticated user's
+  organization. Wrong tenant and wrong role access is denied.
+- Submission checks the locally versioned quotation rule and available budget.
+  Insufficient budget changes the requisition to `BLOCKED`; a successful
+  submission creates only a `PENDING` finance approval step.
+- No endpoint automatically approves a requisition or issues a purchase order.
+
+Eight protected internal Laravel routes were registered for these business
+tools. The complete route contracts, JSON examples, and error codes are in
+[`docs/10_api_contracts.md`](docs/10_api_contracts.md).
+
+```powershell
+cd php-app
+C:\xampp\php\php.exe artisan route:list --path=internal/procurement
+C:\xampp\php\php.exe artisan test --filter=ProcurementBusinessServiceTest
+C:\xampp\php\php.exe .\vendor\bin\pint --test
+```
+
+All changed Phase 10 PHP files passed syntax checks, and the route check found
+eight protected routes. The local PHPUnit runner remains blocked because it
+cannot open `vendor/autoload.php`; Pint is blocked because this PHP process did
+not load a `php.ini` with `mbstring` enabled. No UAT sync, deployment, GitHub
+push, Gmail access, OpenAI call, or real database migration was performed.
