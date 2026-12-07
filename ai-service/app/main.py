@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -168,9 +169,31 @@ def policy_search(request: PolicySearchRequest) -> PolicySearchResponse:
 @app.post(
     "/v1/analyze-procurement",
     dependencies=[Depends(require_service_key)],
-    tags=["reserved"],
-    status_code=status.HTTP_501_NOT_IMPLEMENTED,
+    tags=["analysis"],
 )
-def analyze_procurement(_: AnalyzeProcurementRequest) -> dict[str, str]:
-    """Reserve the structured-only contract for Phase 11; do not implement it now."""
-    return {"detail": "reserved_for_phase_11"}
+async def analyze_procurement(request: AnalyzeProcurementRequest) -> dict[str, object]:
+    """Run classifier and policy retrieval concurrently over extracted fields only."""
+    classifier: LoadedClassifier | None = app.state.classifier
+    policy_index: PolicyIndex | None = app.state.policy_index
+    if classifier is None or policy_index is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="analysis_unavailable",
+        )
+    text = " ".join(item.description for item in request.items)
+    if not text:
+        return {"request_id": request.request_id, "status": "needs_review", "reason": "items_required", "classification": None, "policy_citations": []}
+
+    def classify_sync() -> dict[str, object]:
+        probabilities = classifier.pipeline.predict_proba([text])[0]
+        scores = {str(label): float(score) for label, score in zip(classifier.pipeline.classes_, probabilities, strict=True)}
+        category, confidence = max(scores.items(), key=lambda value: value[1])
+        return {"category": category, "confidence": confidence, "model_version": classifier.version, "needs_review": confidence < float(os.getenv("CLASSIFIER_CONFIDENCE_THRESHOLD", "0.55"))}
+
+    def retrieve_sync() -> list[dict[str, object]]:
+        question = f"What quotation and approval policy applies to {text} with total {request.total or 0} {request.currency or ''}?"
+        return search_policies(policy_index, question, request.organization_id, request.permissions)
+
+    classification, citations = await asyncio.gather(asyncio.to_thread(classify_sync), asyncio.to_thread(retrieve_sync))
+    logger.info("procurement_analyzed request_id=%s citation_count=%s", request.request_id, len(citations))
+    return {"request_id": request.request_id, "status": "needs_review", "classification": classification, "policy_citations": citations}
