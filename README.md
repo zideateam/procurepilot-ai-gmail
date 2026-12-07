@@ -478,3 +478,41 @@ resolution forms, dedicated category/policy/business-check presentation, and
 executed feature tests remain required. No UAT sync, deployment, Git action,
 Gmail connection, paid OpenAI call, or Render request was performed for Phase
 12.
+
+## Phase 13: Docker Compose local demonstration
+
+Phase 13 adds a reproducible local Docker Compose design with Laravel web,
+Laravel scheduler, Laravel queue worker, MySQL, Redis, and the ML/RAG-only
+FastAPI service. The Python image preloads the pinned MiniLM snapshot during
+its build, so the non-root runtime does not download a model on startup.
+
+The Compose demo is intentionally offline: Laravel uses `OPENAI_FAKE=true` and
+`AI_ANALYSIS_DRIVER=fake`; no Gmail OAuth, personal mailbox, OpenAI key, or
+Render credential is included. Laravel can address FastAPI internally as
+`http://ai-service:8001`, but browser pages continue to talk only to Laravel.
+The MySQL database uses a named local Docker volume.
+
+The Compose configuration, PHP syntax, Laravel Pint, Python compilation, Ruff,
+and Git whitespace checks passed. Docker Desktop was installed but its Linux
+engine was not running, so `docker compose build`, container startup, health
+checks, worker/scheduler processing, and containerized tests were not run or
+claimed as passed.
+
+When Docker Desktop is running, use:
+
+```powershell
+cd C:\Users\SUER\Documents\Procure_Pilot_AI
+docker compose build
+docker compose up -d
+docker compose exec laravel-web php artisan migrate --force
+docker compose exec laravel-web php artisan db:seed --class=SyntheticDemoSeeder --force
+docker compose ps
+```
+
+Then open `http://localhost:8000` for Laravel and
+`http://localhost:8001/ready` for FastAPI readiness. See
+[`docs/15_docker_local_setup.md`](docs/15_docker_local_setup.md) for complete
+commands, synthetic-only testing, logs, troubleshooting, and safe shutdown.
+Do not use `docker compose down -v` unless you intentionally want to delete the
+local Compose MySQL volume. No UAT sync, Git action, Gmail access, OpenAI call,
+Render deployment, or live-server action was performed for Phase 13.

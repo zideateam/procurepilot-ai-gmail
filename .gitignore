@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!php-app/.env.compose.example
 
 # Local development tools
 .tools/

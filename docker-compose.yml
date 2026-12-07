@@ -1,0 +1,75 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: procurepilot
+      MYSQL_USER: procurepilot
+      MYSQL_PASSWORD: procurepilot-local-only
+      MYSQL_ROOT_PASSWORD: root-local-only
+    volumes: [mysql_data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  ai-service:
+    build: ./ai-service
+    environment:
+      AI_SERVICE_API_KEY: compose-synthetic-service-key
+    ports: ["8001:8001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/ready')"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+
+  laravel-web:
+    build: ./php-app
+    env_file: ./php-app/.env.compose.example
+    environment:
+      DB_HOST: mysql
+      REDIS_HOST: redis
+      AI_SERVICE_BASE_URL: http://ai-service:8001
+      AI_SERVICE_API_KEY: compose-synthetic-service-key
+      AI_ANALYSIS_DRIVER: fake
+      OPENAI_FAKE: "true"
+    ports: ["8000:8000"]
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      ai-service: {condition: service_healthy}
+
+  laravel-scheduler:
+    build: ./php-app
+    env_file: ./php-app/.env.compose.example
+    environment:
+      DB_HOST: mysql
+      REDIS_HOST: redis
+      AI_ANALYSIS_DRIVER: fake
+      OPENAI_FAKE: "true"
+    command: ["sh", "-c", "while true; do php artisan schedule:run --no-interaction; sleep 60; done"]
+    depends_on: [mysql, redis]
+
+  laravel-worker:
+    build: ./php-app
+    env_file: ./php-app/.env.compose.example
+    environment:
+      DB_HOST: mysql
+      REDIS_HOST: redis
+      AI_ANALYSIS_DRIVER: fake
+      OPENAI_FAKE: "true"
+    command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=45", "--sleep=1"]
+    depends_on: [mysql, redis]
+
+volumes:
+  mysql_data:

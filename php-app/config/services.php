@@ -45,4 +45,8 @@ return [
         'retry_times' => (int) env('AI_SERVICE_RETRY_TIMES', 2),
     ],
 
+    'openai' => [
+        'fake' => env('OPENAI_FAKE', false),
+    ],
+
 ];
