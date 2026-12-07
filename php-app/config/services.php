@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    // This is an internal Laravel-to-FastAPI boundary. Values belong only in
+    // server environment variables; never expose them to browser code.
+    'ai_analysis' => [
+        'driver' => env('AI_ANALYSIS_DRIVER', 'fake'),
+        'base_url' => env('AI_SERVICE_BASE_URL'),
+        'service_key' => env('AI_SERVICE_API_KEY'),
+        'timeout_seconds' => (int) env('AI_SERVICE_TIMEOUT_SECONDS', 15),
+        'retry_times' => (int) env('AI_SERVICE_RETRY_TIMES', 2),
+    ],
+
 ];

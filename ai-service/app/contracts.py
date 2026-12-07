@@ -81,4 +81,19 @@ class AnalyzeProcurementRequest(BaseModel):
     supplier: str | None = Field(default=None, max_length=200)
     currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     total: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
-    items: list[ProcurementLineItem] = Field(default_factory=list, max_length=100)
+    items: list[ProcurementLineItem] = Field(min_length=1, max_length=100)
+
+
+class AnalysisClassification(BaseModel):
+    category: str | None
+    confidence: float
+    model_version: str
+    needs_review: bool
+
+
+class AnalyzeProcurementResponse(BaseModel):
+    request_id: UUID
+    status: str
+    classification: AnalysisClassification
+    policy_citations: list[PolicyCitation]
+    policy_abstained: bool

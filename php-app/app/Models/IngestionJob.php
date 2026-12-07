@@ -7,7 +7,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class IngestionJob extends Model
 {
-    protected $fillable = ['gmail_message_id', 'idempotency_key', 'status', 'attempt_count', 'leased_until', 'completed_at'];
+    protected $fillable = [
+        'gmail_message_id',
+        'idempotency_key',
+        'status',
+        'workflow_stage',
+        'attempt_count',
+        'leased_until',
+        'completed_at',
+    ];
 
     protected function casts(): array
     {
