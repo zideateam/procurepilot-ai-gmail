@@ -547,3 +547,28 @@ coverage and actual sanitized JSON log-file evidence remain incomplete, so the
 full Phase 14 acceptance gate is not yet claimed. No Gmail connection, OpenAI
 call, Render call, UAT sync, deployment, Git action, or live-server change was
 performed for Phase 14.
+
+## Phase 15: Safe local JMeter smoke test
+
+Phase 15 adds a synthetic-only JMeter plan at
+`tests/load/procurepilot_gmail.jmx`. It targets local Laravel pages only and
+does not contain a Gmail, OpenAI, Render, UAT, or production endpoint. The
+Sync Now sampler is disabled by default to prevent accidental mailbox testing.
+
+A local CLI smoke run completed on 2026-12-07 with two samples and no errors:
+
+```text
+Throughput: 1.2 requests/second
+Average: 749 ms
+Minimum: 619 ms
+Maximum: 880 ms
+Errors: 0 (0.00%)
+```
+
+This is a basic local connectivity check, not a completed performance study.
+The planned 1/10/25/50-user stages, p50/p95/p99 latency, CPU, RAM, disk, GPU,
+and warmup measurements are still **NOT MEASURED**. See
+[`docs/12_cpu_gpu_ram_requirements.md`](docs/12_cpu_gpu_ram_requirements.md)
+and [`docs/14_jmeter_load_report.md`](docs/14_jmeter_load_report.md) for the
+safe plan, exact command, and recorded limits. No Gmail, OpenAI, Render, UAT,
+production, Git, or deployment action was part of this load test.
