@@ -610,3 +610,34 @@ has not been committed or pushed. See
 for clean-clone commands, CI troubleshooting, model-package limits, and safe
 branch/commit/PR/tag commands. No UAT sync, Git push, deployment, Gmail access,
 or paid API call was performed for Phase 16.
+
+## Phase 17: Render/cPanel deployment and recovery planning
+
+Phase 17 adds deployment and operations runbooks without making any live
+change. [The deployment plan](docs/16_render_cpanel_deployment.md) defines the
+approved PHP-first boundary: Laravel on cPanel owns Gmail OAuth, label-scoped
+sync, private parsing, OpenAI extraction, MySQL records, queues and human
+approval. Render FastAPI receives only sanitized structured fields over
+authenticated HTTPS and runs the packaged classifier and policy RAG; it never
+reads Gmail, stores OAuth tokens, calls OpenAI, writes business records or
+schedules work.
+
+The plan lists cPanel prerequisites (PHP 8.2+, required extensions, Composer,
+SSH/cron/worker limits, MySQL, HTTPS and `php-app/public` document root),
+server-only environment-variable examples, immutable model/index packaging,
+synthetic health/smoke checks, costs to approve, and a separate Google OAuth
+consent and restricted-scope privacy warning. The label
+`ProcurePilot/Incoming` is an application filter, not an OAuth scope boundary.
+
+[The operations and recovery runbook](docs/17_operations_and_recovery.md)
+covers failed queues, Gmail reconnects, missing labels, service outages, model
+package mismatches, safe logging, encrypted backups, rollback and unresolved
+retention/recovery decisions. It also warns that shared cPanel restrictions can
+prevent reliable five-minute processing and that Render ephemeral disk must not
+hold model or FAISS index updates.
+
+No deployment, Gmail authorization, OpenAI call, Render request, cPanel change,
+or production backup was performed for Phase 17. The current GitHub Actions CI
+state is not deployment-ready: the observed Python check reported
+`model_package_asset_hash_mismatch`; resolve and re-run CI before approving a
+release.
