@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Services\Gmail\GmailApiClient;
 use App\Services\Gmail\GoogleGmailApiClient;
+use App\Services\Extraction\ExtractionClient;
+use App\Services\Extraction\OpenAiExtractionClient;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -14,6 +16,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(GmailApiClient::class, GoogleGmailApiClient::class);
+        $this->app->bind(ExtractionClient::class, OpenAiExtractionClient::class);
     }
 
     /**

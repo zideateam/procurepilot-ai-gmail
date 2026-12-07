@@ -176,3 +176,36 @@ UAT `.env`, database, and runtime storage. It is not a production deployment.
 
 See [AGENTS.md](AGENTS.md) for the locked security and architecture rules and
 [`docs/`](docs/) for the Phase 00 requirements and architecture.
+
+## Phase 06: LLM-first intent and structured extraction
+
+Phase 06 adds a Laravel-only boundary for OpenAI procurement intent and
+structured extraction. It receives a bounded, normalized EvidenceBundle from
+the safe parser and classifies it first as `PROCUREMENT_REQUEST`,
+`NON_PROCUREMENT`, or `NEEDS_REVIEW`.
+
+- `NON_PROCUREMENT` is stored as ignored and cannot become a requisition.
+- Ambiguous, missing, invalid, conflicting, or arithmetic-mismatched results
+  require human review.
+- PHP checks source references and recalculates quantity × unit price totals.
+- The work runs in a durable Laravel queue job with a 45-second timeout, a
+  maximum of three attempts, and bounded retry backoff.
+- Only temporary network, 429, and 5xx failures are retryable. Permanent API
+  rejection, missing configuration, and invalid JSON become reviewable states.
+
+The OpenAI key is server-side only in `OPENAI_API_KEY`. Laravel sends only
+bounded normalized evidence text and source references needed for review; it
+does not send Gmail OAuth tokens, API keys, sender address, mailbox history, or
+attachment binaries. Render/FastAPI has no OpenAI extraction code or access.
+Email and attachment content, including prompt-like instructions, remains
+untrusted data and cannot call tools, approve spending, or alter PHP rules.
+
+Phase 06 includes an offline fake adapter for synthetic tests and a live Laravel
+HTTP adapter with a pinned configurable model. The fake-only runtime checks for
+payload validation, invalid JSON, and a missing API key passed. No real OpenAI
+API key, paid request, Gmail message, UAT synchronization, or deployment was
+used. The local Laravel PHPUnit and Pint checks remain blocked by the known
+Windows PHP bootstrap/write-readability issue.
+
+See [`docs/08_openai_extraction_boundary.md`](docs/08_openai_extraction_boundary.md)
+for the complete minimal-data, queue, schema-validation, and privacy guidance.
