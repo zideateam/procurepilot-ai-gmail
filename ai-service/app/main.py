@@ -13,6 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 
 from app.contracts import (
     AnalyzeProcurementRequest,
+    AnalyzeProcurementResponse,
     ClassifyRequest,
     ClassifyResponse,
     PolicySearchRequest,
@@ -55,7 +56,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="ProcurePilot AI Service",
     version="0.9.0",
-    description="Phase 09 ML/RAG endpoints only; no Gmail, OpenAI extraction, or business writes.",
+    description="ML/RAG endpoints only; no Gmail, OpenAI extraction, or business writes.",
     lifespan=lifespan,
 )
 
@@ -168,10 +169,11 @@ def policy_search(request: PolicySearchRequest) -> PolicySearchResponse:
 
 @app.post(
     "/v1/analyze-procurement",
+    response_model=AnalyzeProcurementResponse,
     dependencies=[Depends(require_service_key)],
     tags=["analysis"],
 )
-async def analyze_procurement(request: AnalyzeProcurementRequest) -> dict[str, object]:
+async def analyze_procurement(request: AnalyzeProcurementRequest) -> AnalyzeProcurementResponse:
     """Run classifier and policy retrieval concurrently over extracted fields only."""
     classifier: LoadedClassifier | None = app.state.classifier
     policy_index: PolicyIndex | None = app.state.policy_index
@@ -181,19 +183,41 @@ async def analyze_procurement(request: AnalyzeProcurementRequest) -> dict[str, o
             detail="analysis_unavailable",
         )
     text = " ".join(item.description for item in request.items)
-    if not text:
-        return {"request_id": request.request_id, "status": "needs_review", "reason": "items_required", "classification": None, "policy_citations": []}
 
     def classify_sync() -> dict[str, object]:
         probabilities = classifier.pipeline.predict_proba([text])[0]
-        scores = {str(label): float(score) for label, score in zip(classifier.pipeline.classes_, probabilities, strict=True)}
+        scores = {
+            str(label): float(score)
+            for label, score in zip(classifier.pipeline.classes_, probabilities, strict=True)
+        }
         category, confidence = max(scores.items(), key=lambda value: value[1])
-        return {"category": category, "confidence": confidence, "model_version": classifier.version, "needs_review": confidence < float(os.getenv("CLASSIFIER_CONFIDENCE_THRESHOLD", "0.55"))}
+        threshold = float(os.getenv("CLASSIFIER_CONFIDENCE_THRESHOLD", "0.55"))
+        return {
+            "category": category,
+            "confidence": confidence,
+            "model_version": classifier.version,
+            "needs_review": confidence < threshold,
+        }
 
     def retrieve_sync() -> list[dict[str, object]]:
-        question = f"What quotation and approval policy applies to {text} with total {request.total or 0} {request.currency or ''}?"
+        question = (
+            "What quotation and approval policy applies to "
+            f"{text} with total {request.total or 0} {request.currency or ''}?"
+        )
         return search_policies(policy_index, question, request.organization_id, request.permissions)
 
-    classification, citations = await asyncio.gather(asyncio.to_thread(classify_sync), asyncio.to_thread(retrieve_sync))
-    logger.info("procurement_analyzed request_id=%s citation_count=%s", request.request_id, len(citations))
-    return {"request_id": request.request_id, "status": "needs_review", "classification": classification, "policy_citations": citations}
+    classification, citations = await asyncio.gather(
+        asyncio.to_thread(classify_sync), asyncio.to_thread(retrieve_sync)
+    )
+    logger.info(
+        "procurement_analyzed request_id=%s citation_count=%s",
+        request.request_id,
+        len(citations),
+    )
+    return AnalyzeProcurementResponse(
+        request_id=request.request_id,
+        status="analysis_completed",
+        classification=classification,
+        policy_citations=citations,
+        policy_abstained=not citations,
+    )

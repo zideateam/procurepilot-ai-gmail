@@ -390,28 +390,47 @@ cannot open `vendor/autoload.php`; Pint is blocked because this PHP process did
 not load a `php.ini` with `mbstring` enabled. No UAT sync, deployment, GitHub
 push, Gmail access, OpenAI call, or real database migration was performed.
 
-## Phase 11: Hybrid workflow progress
+## Phase 11: Hybrid Laravel-to-ML/RAG workflow
 
-Phase 11 has started but is **not yet complete**. The FastAPI service now has
-an authenticated `POST /v1/analyze-procurement` endpoint that accepts only
-structured extracted procurement fields. It runs the saved classifier and
-policy retrieval concurrently, then returns a category result and source-cited
-policy matches. A real-artifact test for this endpoint passed.
+Phase 11 adds the PHP-owned handoff after extraction. Only an extraction with
+`READY_FOR_CHECKS` can queue a Laravel `AnalyzeProcurementJob`. The job sends
+only a UUID request ID, organization ID, policy permission, department,
+supplier, currency, total, and structured line items to the authenticated
+FastAPI `/v1/analyze-procurement` endpoint.
 
-Laravel has an initial synthetic analysis boundary. It sends only department,
-supplier, currency, total, items, organization ID, and a generated request ID.
-It never sends raw Gmail content, attachments, sender data, OAuth credentials,
-or OpenAI keys. Non-ready extraction stays in review; synthetic analysis
-failure becomes retryable; no path approves a requisition.
+FastAPI runs the saved classifier and policy retrieval concurrently and returns
+an advisory category plus source-cited policy matches. It still cannot access
+Gmail, OpenAI, OAuth tokens, raw email, attachments, Laravel/MySQL, queues,
+approvals, or purchase orders. Laravel records durable workflow states, applies
+bounded queue retry for temporary analysis failures, and always leaves the
+result in human review.
 
-The remaining work is intentionally recorded as unfinished:
+The Laravel default is an offline fake analysis client. A later approved UAT
+environment can opt into the HTTP client with server-only
+`AI_SERVICE_BASE_URL` and `AI_SERVICE_API_KEY` settings. No secret belongs in
+Git or browser code.
 
-- Persistent complete workflow transitions and a bounded queued job.
-- Authenticated Laravel HTTP gateway to the FastAPI endpoint.
-- Full Laravel reconciliation into a draft or review task.
-- Synthetic integration coverage for outages, conflicts, duplicate protection,
-  ignored email, and all state transitions.
+### Development setup and actual verification
 
-No UAT synchronization, deployment, GitHub push, Gmail access, OAuth
-authorization, paid OpenAI call, or live FastAPI request was performed for this
-partial Phase 11 work. See [`docs/11_hybrid_workflow.md`](docs/11_hybrid_workflow.md).
+Composer was initially unavailable in PowerShell. The official Composer Windows
+installer was installed, but its default launcher selected a separate PHP
+runtime without the `fileinfo` and `gd` extensions required by this project.
+Dependencies were restored successfully by running Composer with
+`C:\xampp\php\php.exe` and `C:\xampp\php\php.ini`. A user-only helper at
+`C:\Users\SUER\AppData\Local\ProcurePilot\bin\composer.bat` was also created
+to run Composer with the XAMPP PHP runtime.
+
+The local FastAPI suite passed **16 tests** and Ruff passed. The focused Laravel
+workflow suite passed **6 tests / 20 assertions**; PHP syntax and targeted Pint
+checks also pass. A local PowerShell smoke test called the real FastAPI endpoint
+with a synthetic network-switch request and received `analysis_completed`,
+`IT Equipment`, and three policy citations.
+
+The wider Laravel suite currently reports four failures in Gmail sync and
+attachment parsing tests, outside this Phase 11 change set. A final temporary
+Laravel-to-local-FastAPI live smoke attempt did not complete because the Python
+service had not yet finished starting when Laravel called it; it must be retried
+with a readiness wait before it can be claimed as passed. No UAT
+synchronization, Render request, Gmail access, OAuth authorization, paid OpenAI
+call, deployment, or Git push was performed. See
+[`docs/11_hybrid_workflow.md`](docs/11_hybrid_workflow.md).
