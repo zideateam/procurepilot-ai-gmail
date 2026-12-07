@@ -1,0 +1,141 @@
+{
+  "accuracy": 0.5833333333333334,
+  "classification_report": {
+    "Facilities": {
+      "f1-score": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "support": 2.0
+    },
+    "IT Equipment": {
+      "f1-score": 0.5,
+      "precision": 0.5,
+      "recall": 0.5,
+      "support": 2.0
+    },
+    "Maintenance": {
+      "f1-score": 0.5,
+      "precision": 0.5,
+      "recall": 0.5,
+      "support": 2.0
+    },
+    "Office Supplies": {
+      "f1-score": 0.4,
+      "precision": 0.3333333333333333,
+      "recall": 0.5,
+      "support": 2.0
+    },
+    "Services": {
+      "f1-score": 0.8,
+      "precision": 0.6666666666666666,
+      "recall": 1.0,
+      "support": 2.0
+    },
+    "Travel": {
+      "f1-score": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "support": 2.0
+    },
+    "accuracy": 0.5833333333333334,
+    "macro avg": {
+      "f1-score": 0.5333333333333333,
+      "precision": 0.49999999999999994,
+      "recall": 0.5833333333333334,
+      "support": 12.0
+    },
+    "weighted avg": {
+      "f1-score": 0.5333333333333333,
+      "precision": 0.49999999999999994,
+      "recall": 0.5833333333333334,
+      "support": 12.0
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "IT Equipment",
+      "Office Supplies",
+      "Maintenance",
+      "Facilities",
+      "Travel",
+      "Services"
+    ],
+    "matrix": [
+      [
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2
+      ]
+    ]
+  },
+  "cross_validation": {
+    "mean": 0.5555555555555556,
+    "metric": "f1_macro",
+    "scores": [
+      0.48333333333333334,
+      0.7388888888888888,
+      0.5555555555555555,
+      0.4444444444444444
+    ]
+  },
+  "split": {
+    "held_out_groups": [
+      "demo_batch_02",
+      "demo_batch_06"
+    ],
+    "held_out_rows": 12,
+    "random_seed": 42,
+    "train_groups": [
+      "demo_batch_01",
+      "demo_batch_03",
+      "demo_batch_04",
+      "demo_batch_05",
+      "demo_batch_07",
+      "demo_batch_08"
+    ],
+    "train_rows": 36
+  }
+}

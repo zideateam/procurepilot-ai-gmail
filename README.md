@@ -209,3 +209,53 @@ Windows PHP bootstrap/write-readability issue.
 
 See [`docs/08_openai_extraction_boundary.md`](docs/08_openai_extraction_boundary.md)
 for the complete minimal-data, queue, schema-validation, and privacy guidance.
+
+## Phase 07: Original procurement-category classifier
+
+Phase 07 adds an original, local CPU-compatible category classifier using:
+
+```text
+Pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression)
+```
+
+It classifies sanitized procurement descriptions into six categories: IT
+Equipment, Office Supplies, Maintenance, Facilities, Travel, and Services.
+The data split is group-aware, so a `split_group` cannot appear in both the
+training and held-out evaluation sets.
+
+The current committed dataset contains 48 **synthetic demonstration** records
+only. The following are real outputs from the local training run, but they are
+not real-world procurement accuracy and must not be used as a business-quality
+claim:
+
+| Measurement | Result |
+| --- | ---: |
+| Held-out accuracy | 0.5833 |
+| Macro precision | 0.5000 |
+| Macro recall | 0.5833 |
+| Macro F1 | 0.5333 |
+| Grouped training cross-validation macro F1 | 0.5556 |
+
+The saved model is
+[`ai-service/artifacts/procurement_category_model.joblib`](ai-service/artifacts/procurement_category_model.joblib).
+Its current SHA-256 is
+`52185dacf43230e713cb3248500857592134ac1888a1003137de2ced57bae24a`.
+The artifact manifest, label mapping, dataset fingerprint, evaluation report,
+and confusion matrix are saved beside it.
+
+```powershell
+cd ai-service
+.\.venv\Scripts\python.exe -m ml.train --data data\procurement_categories_synthetic.csv --artifacts artifacts
+.\.venv\Scripts\python.exe -m ml.evaluate --artifacts artifacts
+.\.venv\Scripts\python.exe -m ml.infer --model artifacts\procurement_category_model.joblib --text "purchase network switches for the office"
+```
+
+Notable limitations: Facilities scored 0.0 F1 on the tiny held-out synthetic
+set, and IT Equipment/Office Supplies were sometimes confused. The classifier
+is advisory only; it cannot access Gmail, call OpenAI, write business records,
+approve a requisition, or replace PHP checks and human approval.
+
+See [`docs/08_classifier_evaluation.md`](docs/08_classifier_evaluation.md) and
+[`ai-service/ml/DATASET_SCHEMA.md`](ai-service/ml/DATASET_SCHEMA.md) for the
+full actual evaluation, grouping controls, reproduction steps, and future
+anonymized-data guidance.

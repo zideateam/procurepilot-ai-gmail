@@ -1,0 +1,30 @@
+{
+  "categories": [
+    "IT Equipment",
+    "Office Supplies",
+    "Maintenance",
+    "Facilities",
+    "Travel",
+    "Services"
+  ],
+  "data_origin": "synthetic_demo_only",
+  "dataset_rows": 48,
+  "dataset_sha256": "4ddb021d4c6e3c9915eeb8b59824feb3465dbabd72951c75e30c371d222173f6",
+  "dependencies": {
+    "joblib": "1.5.1",
+    "python": "3.12.10",
+    "scikit_learn": "1.6.1"
+  },
+  "model_sha256": "52185dacf43230e713cb3248500857592134ac1888a1003137de2ced57bae24a",
+  "model_version": "phase07-synthetic-v1",
+  "pipeline": {
+    "classifier": "LogisticRegression",
+    "ngram_range": [
+      1,
+      2
+    ],
+    "random_seed": 42,
+    "solver": "liblinear",
+    "vectorizer": "TfidfVectorizer"
+  }
+}

@@ -1,0 +1,49 @@
+text,category,language,source_group,split_group,data_origin
+purchase laptop docking stations for new developers,IT Equipment,en,demo_batch_01,demo_batch_01,synthetic_demo
+order A4 printer paper and blue pens,Office Supplies,en,demo_batch_01,demo_batch_01,synthetic_demo
+repair the air conditioner in finance office,Maintenance,en,demo_batch_01,demo_batch_01,synthetic_demo
+buy cleaning chemicals for the main building,Facilities,en,demo_batch_01,demo_batch_01,synthetic_demo
+book Dhaka to Chattogram flight for site visit,Travel,en,demo_batch_01,demo_batch_01,synthetic_demo
+hire external audit consultancy for annual review,Services,en,demo_batch_01,demo_batch_01,synthetic_demo
+procure wireless keyboards and monitors for engineering,IT Equipment,en,demo_batch_02,demo_batch_02,synthetic_demo
+purchase staplers folders and notebooks for reception,Office Supplies,en,demo_batch_02,demo_batch_02,synthetic_demo
+service the backup generator before monsoon,Maintenance,en,demo_batch_02,demo_batch_02,synthetic_demo
+replace broken corridor lights and restroom taps,Facilities,en,demo_batch_02,demo_batch_02,synthetic_demo
+reserve hotel accommodation for regional workshop,Travel,en,demo_batch_02,demo_batch_02,synthetic_demo
+engage legal advisor for contract review,Services,en,demo_batch_02,demo_batch_02,synthetic_demo
+need desktop computers and SSD drives for lab,IT Equipment,en,demo_batch_03,demo_batch_03,synthetic_demo
+buy toner cartridges envelopes and desk calendars,Office Supplies,en,demo_batch_03,demo_batch_03,synthetic_demo
+fix leaking plumbing pipe near warehouse,Maintenance,en,demo_batch_03,demo_batch_03,synthetic_demo
+install fire extinguishers in the training room,Facilities,en,demo_batch_03,demo_batch_03,synthetic_demo
+arrange train tickets for supplier factory inspection,Travel,en,demo_batch_03,demo_batch_03,synthetic_demo
+appoint translation service for policy documents,Services,en,demo_batch_03,demo_batch_03,synthetic_demo
+acquire network switches and ethernet cables,IT Equipment,en,demo_batch_04,demo_batch_04,synthetic_demo
+restock whiteboard markers sticky notes and files,Office Supplies,en,demo_batch_04,demo_batch_04,synthetic_demo
+perform elevator preventive maintenance this quarter,Maintenance,en,demo_batch_04,demo_batch_04,synthetic_demo
+rent additional waste bins for office campus,Facilities,en,demo_batch_04,demo_batch_04,synthetic_demo
+approve taxi allowance for field survey travel,Travel,en,demo_batch_04,demo_batch_04,synthetic_demo
+contract security guard service for weekend event,Services,en,demo_batch_04,demo_batch_04,synthetic_demo
+replace faulty projector and conference camera,IT Equipment,en,demo_batch_05,demo_batch_05,synthetic_demo
+order coffee cups tissues and document clips,Office Supplies,en,demo_batch_05,demo_batch_05,synthetic_demo
+repair office printer and replace damaged rollers,Maintenance,en,demo_batch_05,demo_batch_05,synthetic_demo
+arrange pest control treatment for cafeteria,Facilities,en,demo_batch_05,demo_batch_05,synthetic_demo
+buy bus tickets for staff training session,Travel,en,demo_batch_05,demo_batch_05,synthetic_demo
+use courier service for confidential tender delivery,Services,en,demo_batch_05,demo_batch_05,synthetic_demo
+purchase UPS batteries and server memory modules,IT Equipment,en,demo_batch_06,demo_batch_06,synthetic_demo
+buy labels binders and photocopy paper supplies,Office Supplies,en,demo_batch_06,demo_batch_06,synthetic_demo
+calibrate weighing scale and repair warehouse door,Maintenance,en,demo_batch_06,demo_batch_06,synthetic_demo
+maintain water purifier and common area furniture,Facilities,en,demo_batch_06,demo_batch_06,synthetic_demo
+reimburse visa fee for overseas conference travel,Travel,en,demo_batch_06,demo_batch_06,synthetic_demo
+obtain training facilitator service for procurement team,Services,en,demo_batch_06,demo_batch_06,synthetic_demo
+procure barcode scanners and tablet devices,IT Equipment,en,demo_batch_07,demo_batch_07,synthetic_demo
+order visitor badges filing trays and pencils,Office Supplies,en,demo_batch_07,demo_batch_07,synthetic_demo
+repair roof drainage and replace damaged locks,Maintenance,en,demo_batch_07,demo_batch_07,synthetic_demo
+install signage and repaint the meeting hall,Facilities,en,demo_batch_07,demo_batch_07,synthetic_demo
+book domestic airfare for compliance inspection,Travel,en,demo_batch_07,demo_batch_07,synthetic_demo
+engage cleaning contractor for deep cleaning,Services,en,demo_batch_07,demo_batch_07,synthetic_demo
+buy firewall appliance and secure storage drives,IT Equipment,en,demo_batch_08,demo_batch_08,synthetic_demo
+purchase receipt books stamps and office scissors,Office Supplies,en,demo_batch_08,demo_batch_08,synthetic_demo
+repair damaged office chairs and cabinet hinges,Maintenance,en,demo_batch_08,demo_batch_08,synthetic_demo
+replace reception carpet and install window blinds,Facilities,en,demo_batch_08,demo_batch_08,synthetic_demo
+arrange accommodation and meals for branch travel,Travel,en,demo_batch_08,demo_batch_08,synthetic_demo
+hire IT support consultant for migration planning,Services,en,demo_batch_08,demo_batch_08,synthetic_demo
