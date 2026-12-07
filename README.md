@@ -300,3 +300,53 @@ Gmail access, OAuth authorization, or paid OpenAI call was performed.
 
 See [`docs/09_classifier_api_boundary.md`](docs/09_classifier_api_boundary.md)
 for the API boundary, authentication requirement, and security details.
+
+## Phase 09: Fictional policy RAG
+
+Phase 09 adds local, source-cited policy retrieval to the FastAPI service. It
+uses the pretrained `paraphrase-multilingual-MiniLM-L12-v2` encoder and a FAISS
+similarity index. MiniLM is a pretrained model supplied by its publisher; it
+was not trained or fine-tuned by this project.
+
+The policy library contains seven **fictional demonstration policies** only:
+purchase approvals, quotation counts, budget control, requisitions, emergency
+procurement, IT purchases, and conflicts of interest. Every policy includes a
+source ID, version, effective date, tenant scope, and required permission.
+
+- `POST /v1/policy-search` requires the service key and accepts only a bounded
+  question, organization ID, permissions, and request ID from Laravel.
+- Results contain exact policy source/section IDs, version, effective date,
+  excerpt, and similarity score. The API abstains when no authorized match is
+  found.
+- The API checks tenant and permission scope before returning a citation. It
+  cannot read Gmail, access OAuth or OpenAI credentials, write Laravel/MySQL
+  records, run a scheduler, or approve a purchase.
+- Policy content is untrusted data. A deliberately malicious text sample is
+  retrieved as text only and cannot change workflow or authorize an action.
+
+The locally built index contains 15 chunks from the seven fictional policies.
+Its evaluation used 20 reviewed fictional questions and produced these actual
+results:
+
+| Measurement | Result |
+| --- | ---: |
+| Recall@3 | 1.0000 |
+| MRR@3 | 0.9750 |
+| Citation correctness@3 | 1.0000 |
+
+These values apply only to this small, aligned fictional policy corpus. They
+are not a claim of performance for real organizational policies.
+
+```powershell
+cd ai-service
+.\.venv\Scripts\python.exe -m rag.build_policy_index --policies data\policies --artifacts policy_artifacts
+.\.venv\Scripts\python.exe -m rag.evaluate_policy_retrieval --artifacts policy_artifacts --questions data\policy_questions.json --output policy_artifacts\evaluation.json
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Phase 09 finished with **14 tests passed** and Ruff reporting **All checks
+passed**. No UAT synchronization, deployment, GitHub push, Gmail access, OAuth
+authorization, OpenAI call, business-record write, or approval action occurred.
+
+See [`docs/09_rag_evaluation.md`](docs/09_rag_evaluation.md) for the complete
+RAG design, exact evaluation, commands, and limitations.

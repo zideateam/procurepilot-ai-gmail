@@ -7,3 +7,5 @@ pytest==8.3.5
 ruff==0.9.10
 scikit-learn==1.6.1
 joblib==1.5.1
+sentence-transformers==3.4.1
+faiss-cpu==1.10.0

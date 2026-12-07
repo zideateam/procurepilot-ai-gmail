@@ -1,0 +1,6 @@
+{
+  "question_count": 20,
+  "recall_at_3": 1.0,
+  "mrr_at_3": 0.975,
+  "citation_correctness_at_3": 1.0
+}

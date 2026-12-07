@@ -10,13 +10,22 @@ from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, status
 
-from app.contracts import AnalyzeProcurementRequest, ClassifyRequest, ClassifyResponse
+from app.contracts import (
+    AnalyzeProcurementRequest,
+    ClassifyRequest,
+    ClassifyResponse,
+    PolicySearchRequest,
+    PolicySearchResponse,
+)
 from app.model_store import LoadedClassifier, load_classifier
+from app.policy_rag import PolicyIndex, load_policy_index, search_policies
 from app.security import require_service_key
 
 logger = logging.getLogger("procurepilot.ai")
 DEFAULT_ARTIFACT_DIR = Path(__file__).resolve().parents[1] / "artifacts"
 ARTIFACT_DIR = Path(os.getenv("CLASSIFIER_ARTIFACT_DIR", DEFAULT_ARTIFACT_DIR))
+DEFAULT_POLICY_ARTIFACT_DIR = Path(__file__).resolve().parents[1] / "policy_artifacts"
+POLICY_ARTIFACT_DIR = Path(os.getenv("POLICY_ARTIFACT_DIR", DEFAULT_POLICY_ARTIFACT_DIR))
 
 
 @asynccontextmanager
@@ -29,12 +38,23 @@ async def lifespan(app: FastAPI):
         app.state.classifier = None
         app.state.classifier_error = str(error)
         logger.warning("classifier_unavailable reason=%s", app.state.classifier_error)
+    try:
+        app.state.policy_index = load_policy_index(POLICY_ARTIFACT_DIR)
+        app.state.policy_error = None
+        logger.info(
+            "policy_index_loaded version=%s",
+            app.state.policy_index.metadata["index_version"],
+        )
+    except RuntimeError as error:
+        app.state.policy_index = None
+        app.state.policy_error = str(error)
+        logger.warning("policy_index_unavailable reason=%s", app.state.policy_error)
     yield
 
 app = FastAPI(
     title="ProcurePilot AI Service",
-    version="0.8.0",
-    description="Phase 08 ML endpoints only; no Gmail, OpenAI extraction, or business writes.",
+    version="0.9.0",
+    description="Phase 09 ML/RAG endpoints only; no Gmail, OpenAI extraction, or business writes.",
     lifespan=lifespan,
 )
 
@@ -48,9 +68,9 @@ def health() -> dict[str, str]:
 @app.get("/ready", tags=["health"])
 def ready() -> dict[str, str]:
     """Report classifier readiness without exposing artifact paths or errors."""
-    if app.state.classifier is None:
+    if app.state.classifier is None or app.state.policy_index is None:
         return {"status": "not_ready", "models": "unavailable"}
-    return {"status": "ready", "models": "classifier_loaded"}
+    return {"status": "ready", "models": "classifier_and_policy_index_loaded"}
 
 
 @app.post(
@@ -105,6 +125,43 @@ def classify(request: ClassifyRequest) -> ClassifyResponse:
             "Synthetic-only model metrics are limited; human review remains required for "
             "low confidence."
         ),
+    )
+
+
+@app.post(
+    "/v1/policy-search",
+    response_model=PolicySearchResponse,
+    dependencies=[Depends(require_service_key)],
+    tags=["policy-retrieval"],
+)
+def policy_search(request: PolicySearchRequest) -> PolicySearchResponse:
+    """Return authorization-scoped, cited fictional policy text or abstain."""
+    policy_index: PolicyIndex | None = app.state.policy_index
+    if policy_index is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="policy_index_unavailable",
+        )
+    threshold = float(os.getenv("POLICY_SIMILARITY_THRESHOLD", "0.30"))
+    citations = search_policies(
+        policy_index,
+        request.question,
+        request.organization_id,
+        request.permissions,
+        threshold=threshold,
+    )
+    logger.info(
+        "policy_search_completed request_id=%s citation_count=%s abstained=%s",
+        request.request_id,
+        len(citations),
+        not citations,
+    )
+    return PolicySearchResponse(
+        request_id=request.request_id,
+        index_version=policy_index.metadata["index_version"],
+        citations=citations,
+        abstained=not citations,
+        reason="no_authorized_policy_match" if not citations else None,
     )
 
 

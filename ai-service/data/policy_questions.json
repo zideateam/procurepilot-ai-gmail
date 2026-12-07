@@ -1,0 +1,22 @@
+[
+  {"question":"Who approves a request above BDT 300,000?", "expected_source_id":"POL-APPROVAL"},
+  {"question":"What review applies below BDT 50,000?", "expected_source_id":"POL-APPROVAL"},
+  {"question":"How many quotations are required for a BDT 100,000 planned purchase?", "expected_source_id":"POL-QUOTES"},
+  {"question":"How many supplier quotations are needed above BDT 300,000?", "expected_source_id":"POL-QUOTES"},
+  {"question":"What should happen if only one quotation is available?", "expected_source_id":"POL-QUOTES"},
+  {"question":"How is available department budget checked?", "expected_source_id":"POL-BUDGET"},
+  {"question":"What happens when there is not enough approved budget?", "expected_source_id":"POL-BUDGET"},
+  {"question":"Can a retrieval result provide the budget balance?", "expected_source_id":"POL-BUDGET"},
+  {"question":"Which fields are required in a requisition?", "expected_source_id":"POL-REQUISITION"},
+  {"question":"Why must source evidence be retained?", "expected_source_id":"POL-REQUISITION"},
+  {"question":"When is emergency procurement allowed?", "expected_source_id":"POL-EMERGENCY"},
+  {"question":"What must an emergency requester record?", "expected_source_id":"POL-EMERGENCY"},
+  {"question":"Do emergency purchases still show missing quotations?", "expected_source_id":"POL-EMERGENCY"},
+  {"question":"Does a laptop request need technical review?", "expected_source_id":"POL-IT"},
+  {"question":"What does an IT equipment request identify?", "expected_source_id":"POL-IT"},
+  {"question":"Is an AI category prediction technical approval?", "expected_source_id":"POL-IT"},
+  {"question":"What supplier relationship must be disclosed?", "expected_source_id":"POL-CONFLICT"},
+  {"question":"May a conflicted person approve a supplier?", "expected_source_id":"POL-CONFLICT"},
+  {"question":"Who reviews a declared conflict of interest?", "expected_source_id":"POL-CONFLICT"},
+  {"question":"Can the system automatically approve a requisition?", "expected_source_id":"POL-APPROVAL"}
+]

@@ -28,6 +28,39 @@ class ClassifyResponse(BaseModel):
     confidence_limitation: str
 
 
+class PolicySearchRequest(BaseModel):
+    """Server-to-server, extracted query only; Laravel derives scope before calling."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: UUID
+    organization_id: int = Field(gt=0)
+    permissions: set[str] = Field(min_length=1, max_length=20)
+    question: str = Field(
+        min_length=3,
+        max_length=1000,
+        examples=["How many quotations are needed?"],
+    )
+
+
+class PolicyCitation(BaseModel):
+    source_id: str
+    policy_version: str
+    effective_date: str
+    section_id: str
+    section_title: str
+    excerpt: str
+    score: float
+
+
+class PolicySearchResponse(BaseModel):
+    request_id: UUID
+    index_version: str
+    citations: list[PolicyCitation]
+    abstained: bool
+    reason: str | None = None
+
+
 class ProcurementLineItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
