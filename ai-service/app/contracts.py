@@ -70,12 +70,13 @@ class ProcurementLineItem(BaseModel):
 
 
 class AnalyzeProcurementRequest(BaseModel):
-    """Reserved Phase 11 contract; accepts extracted structured fields only."""
+    """Phase 11 contract; accepts extracted structured fields only."""
 
     model_config = ConfigDict(extra="forbid")
 
     request_id: UUID
     organization_id: int = Field(gt=0)
+    permissions: set[str] = Field(default={"policy.read"}, min_length=1, max_length=20)
     department: str | None = Field(default=None, max_length=120)
     supplier: str | None = Field(default=None, max_length=200)
     currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")

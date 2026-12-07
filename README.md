@@ -389,3 +389,29 @@ eight protected routes. The local PHPUnit runner remains blocked because it
 cannot open `vendor/autoload.php`; Pint is blocked because this PHP process did
 not load a `php.ini` with `mbstring` enabled. No UAT sync, deployment, GitHub
 push, Gmail access, OpenAI call, or real database migration was performed.
+
+## Phase 11: Hybrid workflow progress
+
+Phase 11 has started but is **not yet complete**. The FastAPI service now has
+an authenticated `POST /v1/analyze-procurement` endpoint that accepts only
+structured extracted procurement fields. It runs the saved classifier and
+policy retrieval concurrently, then returns a category result and source-cited
+policy matches. A real-artifact test for this endpoint passed.
+
+Laravel has an initial synthetic analysis boundary. It sends only department,
+supplier, currency, total, items, organization ID, and a generated request ID.
+It never sends raw Gmail content, attachments, sender data, OAuth credentials,
+or OpenAI keys. Non-ready extraction stays in review; synthetic analysis
+failure becomes retryable; no path approves a requisition.
+
+The remaining work is intentionally recorded as unfinished:
+
+- Persistent complete workflow transitions and a bounded queued job.
+- Authenticated Laravel HTTP gateway to the FastAPI endpoint.
+- Full Laravel reconciliation into a draft or review task.
+- Synthetic integration coverage for outages, conflicts, duplicate protection,
+  ignored email, and all state transitions.
+
+No UAT synchronization, deployment, GitHub push, Gmail access, OAuth
+authorization, paid OpenAI call, or live FastAPI request was performed for this
+partial Phase 11 work. See [`docs/11_hybrid_workflow.md`](docs/11_hybrid_workflow.md).
