@@ -516,3 +516,34 @@ commands, synthetic-only testing, logs, troubleshooting, and safe shutdown.
 Do not use `docker compose down -v` unless you intentionally want to delete the
 local Compose MySQL volume. No UAT sync, Git action, Gmail access, OpenAI call,
 Render deployment, or live-server action was performed for Phase 13.
+
+## Phase 14: Security, privacy, logging, and synthetic testing
+
+Phase 14 adds a Laravel `SafeStructuredLogger` boundary for workflow events.
+It removes OAuth tokens, service/OpenAI keys, raw email body, attachment bytes,
+and sender address fields before logging. Gmail message IDs are represented only
+as SHA-256 hashes. This is separate from immutable business approval audit
+events and does not grant any model approval authority.
+
+The threat model is documented in
+[`docs/11_security_threat_model.md`](docs/11_security_threat_model.md), and the
+synthetic-only verification matrix is in
+[`docs/13_test_plan.md`](docs/13_test_plan.md). They cover restricted Gmail
+scope/privacy, prompt injection, malicious files, OAuth and secret protection,
+tenant/role boundaries, CSRF/XSS, retries, and outages.
+
+Actual focused verification passed:
+
+```text
+PASS Tests\Unit\SafeStructuredLoggerTest
+✓ it hashes message ids and removes secret or raw content
+
+Tests: 1 passed (1 assertion)
+```
+
+The local Python ML/RAG suite also passed **16 tests** and Ruff passed; package
+deprecation warnings did not fail the suite. Full Laravel synthetic integration
+coverage and actual sanitized JSON log-file evidence remain incomplete, so the
+full Phase 14 acceptance gate is not yet claimed. No Gmail connection, OpenAI
+call, Render call, UAT sync, deployment, Git action, or live-server change was
+performed for Phase 14.
