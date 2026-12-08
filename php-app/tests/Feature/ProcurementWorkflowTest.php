@@ -52,6 +52,8 @@ class ProcurementWorkflowTest extends TestCase
         $this->assertArrayNotHasKey('oauth_token', $client->payload);
         $this->assertArrayNotHasKey('openai_api_key', $client->payload);
         $this->assertDatabaseCount('audit_events', 1);
+        $this->assertSame('IT Equipment', $result->analysis_result['classification']['category']);
+        $this->assertSame('POL-QUOTES', $result->analysis_result['policy_citations'][0]['source_id']);
 
         app(ProcurementWorkflowService::class)->process($result);
         $this->assertDatabaseCount('audit_events', 1);

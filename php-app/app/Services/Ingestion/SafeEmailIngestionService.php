@@ -40,6 +40,12 @@ class SafeEmailIngestionService
     /** @return array<string, mixed> */
     public function parseEml(string $rawEml, string $gmailMessageId): array
     {
+        return $this->parseForStorage($rawEml, $gmailMessageId)['bundle'];
+    }
+
+    /** @return array{bundle:array<string, mixed>,attachments:array<int, array{content:string,source:array<string, string>}>} */
+    public function parseForStorage(string $rawEml, string $gmailMessageId): array
+    {
         if (strlen($rawEml) > self::MAX_EMAIL_BYTES) {
             throw new ParseRejected('email_too_large');
         }
@@ -66,10 +72,19 @@ class SafeEmailIngestionService
         }
 
         $totalBytes = 0;
+        $acceptedAttachments = [];
         foreach ($message->getAllAttachmentParts() as $index => $part) {
             $content = (string) $part->getContent();
             $totalBytes += strlen($content);
-            $source = ['gmail_message_id' => $gmailMessageId, 'mime_part' => 'attachment/'.($index + 1), 'filename' => $this->safeFilename($part->getFilename() ?? 'attachment.bin'), 'sha256' => hash('sha256', $content)];
+            $declaredMime = method_exists($part, 'getContentType') ? (string) $part->getContentType() : 'application/octet-stream';
+            $source = [
+                'gmail_message_id' => $gmailMessageId,
+                'mime_part' => 'attachment/'.($index + 1),
+                'filename' => $this->safeFilename($part->getFilename() ?? 'attachment.bin'),
+                'sha256' => hash('sha256', $content),
+                'byte_size' => (string) strlen($content),
+                'mime_type' => $declaredMime,
+            ];
             try {
                 if (strlen($content) === 0) {
                     throw new ParseRejected('empty_attachment');
@@ -77,15 +92,19 @@ class SafeEmailIngestionService
                 if (strlen($content) > self::MAX_ATTACHMENT_BYTES || $totalBytes > self::MAX_TOTAL_ATTACHMENT_BYTES) {
                     throw new ParseRejected('attachment_size_limit');
                 }
-                foreach ($this->parseAttachment($content, $source) as $evidence) {
+                $attachmentEvidence = $this->parseAttachment($content, $source);
+                foreach ($attachmentEvidence as $evidence) {
                     $bundle['evidence'][] = $evidence;
+                }
+                if ($attachmentEvidence !== []) {
+                    $acceptedAttachments[] = ['content' => $content, 'source' => $source];
                 }
             } catch (ParseRejected $exception) {
                 $bundle['rejections'][] = ['code' => $exception->getMessage(), 'source' => $source];
             }
         }
 
-        return $this->validator->validate($bundle);
+        return ['bundle' => $this->validator->validate($bundle), 'attachments' => $acceptedAttachments];
     }
 
     /** @param array<string, string> $source @return array<int, array<string, mixed>> */

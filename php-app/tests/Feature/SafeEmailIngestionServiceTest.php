@@ -107,6 +107,11 @@ class SafeEmailIngestionServiceTest extends TestCase
                 return [];
             }
 
+            public function rawMessage(string $accessToken, string $messageId): array
+            {
+                return [];
+            }
+
             public function attachment(string $accessToken, string $messageId, string $attachmentId): array
             {
                 return ['data' => 'c3ludGhldGljLWF0dGFjaG1lbnQ'];

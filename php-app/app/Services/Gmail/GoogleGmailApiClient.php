@@ -38,6 +38,15 @@ class GoogleGmailApiClient implements GmailApiClient
         }
     }
 
+    public function rawMessage(string $accessToken, string $messageId): array
+    {
+        try {
+            return json_decode(json_encode($this->service($accessToken)->users_messages->get('me', $messageId, ['format' => 'raw'])), true, 512, JSON_THROW_ON_ERROR);
+        } catch (GoogleServiceException $exception) {
+            throw new GmailApiException('Gmail raw message request failed.', $exception->getCode());
+        }
+    }
+
     public function attachment(string $accessToken, string $messageId, string $attachmentId): array
     {
         try {

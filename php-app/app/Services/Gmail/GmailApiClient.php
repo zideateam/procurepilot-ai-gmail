@@ -14,5 +14,8 @@ interface GmailApiClient
     public function message(string $accessToken, string $messageId): array;
 
     /** @return array<string, mixed> */
+    public function rawMessage(string $accessToken, string $messageId): array;
+
+    /** @return array<string, mixed> */
     public function attachment(string $accessToken, string $messageId, string $attachmentId): array;
 }

@@ -8,6 +8,7 @@ use App\Models\ExtractionResult;
 use App\Models\GmailConnection;
 use App\Models\GmailMessage;
 use App\Models\GmailSyncRun;
+use App\Models\IngestionJob;
 use App\Models\ProcessingError;
 use App\Models\Requisition;
 use Illuminate\Http\RedirectResponse;
@@ -42,6 +43,8 @@ class ProcurementReviewController extends Controller
         return view('procurement.message', [
             'message' => $message->load('parts'),
             'extraction' => ExtractionResult::where('gmail_message_id', $message->id)->first(),
+            'ingestion' => IngestionJob::where('gmail_message_id', $message->id)->first(),
+            'attachments' => $message->attachments()->orderBy('id')->get(),
             'errors' => ProcessingError::where('gmail_message_id', $message->id)->latest()->get(),
         ]);
     }

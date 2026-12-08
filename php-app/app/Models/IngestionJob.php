@@ -15,11 +15,12 @@ class IngestionJob extends Model
         'attempt_count',
         'leased_until',
         'completed_at',
+        'analysis_result',
     ];
 
     protected function casts(): array
     {
-        return ['leased_until' => 'datetime', 'completed_at' => 'datetime'];
+        return ['leased_until' => 'datetime', 'completed_at' => 'datetime', 'analysis_result' => 'array'];
     }
 
     public function message(): BelongsTo

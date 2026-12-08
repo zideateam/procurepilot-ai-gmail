@@ -45,7 +45,12 @@ class ProcurementWorkflowService
             return $this->markForReview($job, 'invalid_render_response');
         }
 
-        $job->update(['status' => 'ANALYZED', 'workflow_stage' => 'ANALYZED']);
+        $job->update(['status' => 'ANALYZED', 'workflow_stage' => 'ANALYZED', 'analysis_result' => [
+            'status' => (string) ($result['status'] ?? 'analysis_completed'),
+            'classification' => $result['classification'] ?? null,
+            'policy_citations' => $result['policy_citations'] ?? [],
+            'policy_abstained' => (bool) ($result['policy_abstained'] ?? false),
+        ]]);
         $job->update([
             'status' => 'DRAFT_OR_REVIEW',
             'workflow_stage' => 'DRAFT_OR_REVIEW',

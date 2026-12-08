@@ -2,6 +2,7 @@
 
 namespace App\Services\Gmail;
 
+use App\Jobs\ProcessGmailMessageJob;
 use App\Models\GmailConnection;
 use App\Models\GmailMessage;
 use App\Models\GmailSyncRun;
@@ -104,7 +105,10 @@ class GmailSyncService
                 ['gmail_connection_id' => $connection->id, 'gmail_message_id' => $full['id']],
                 ['gmail_thread_id' => $full['threadId'] ?? null, 'message_id_header' => $headers->get('message-id'), 'gmail_internal_at' => isset($full['internalDate']) ? now()->setTimestamp((int) floor(((int) $full['internalDate']) / 1000)) : null, 'sender_hash' => $headers->has('from') ? hash('sha256', $headers->get('from')) : null, 'subject' => Str::limit((string) $headers->get('subject'), 500, ''), 'content_sha256' => hash('sha256', (string) ($full['id'] ?? ''))]
             );
-            IngestionJob::firstOrCreate(['gmail_message_id' => $message->id], ['idempotency_key' => (string) Str::uuid(), 'status' => 'NEW']);
+            IngestionJob::firstOrCreate(['gmail_message_id' => $message->id], ['idempotency_key' => (string) Str::uuid(), 'status' => 'NEW', 'workflow_stage' => 'GMAIL_FETCHED']);
+            if ($message->wasRecentlyCreated) {
+                ProcessGmailMessageJob::dispatch($message->id)->afterCommit();
+            }
 
             return $message->wasRecentlyCreated;
         });

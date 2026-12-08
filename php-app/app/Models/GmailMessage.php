@@ -38,6 +38,11 @@ class GmailMessage extends Model
         return $this->hasMany(GmailMessagePart::class);
     }
 
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(AttachmentMetadata::class);
+    }
+
     public function transitionTo(string $next): void
     {
         if (! in_array($next, self::TRANSITIONS[$this->status] ?? [], true)) {
