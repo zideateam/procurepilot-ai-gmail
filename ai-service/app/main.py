@@ -71,7 +71,10 @@ def health() -> dict[str, str]:
 def ready() -> dict[str, str]:
     """Report classifier readiness without exposing artifact paths or errors."""
     if app.state.classifier is None or app.state.policy_index is None:
-        return {"status": "not_ready", "models": "unavailable"}
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="models_unavailable",
+        )
     return {"status": "ready", "models": "classifier_and_policy_index_loaded"}
 
 
