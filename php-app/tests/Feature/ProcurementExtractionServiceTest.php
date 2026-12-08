@@ -12,6 +12,7 @@ use App\Services\Extraction\FakeExtractionClient;
 use App\Services\Extraction\OpenAiExtractionClient;
 use App\Services\Extraction\ProcurementExtractionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -85,10 +86,44 @@ class ProcurementExtractionServiceTest extends TestCase
         $this->app->instance(ExtractionClient::class, new OpenAiExtractionClient);
         $invalid = app(ProcurementExtractionService::class)->extract($message, $this->bundle());
         $this->assertSame('NEEDS_REVIEW', $invalid->status);
+        $this->assertSame('OPENAI_INVALID_JSON', $invalid->conflicts[0]['code']);
         config(['openai.api_key' => null]);
         $missingKey = app(ProcurementExtractionService::class)->extract($message, $this->bundle());
         $this->assertSame('NEEDS_REVIEW', $missingKey->status);
+        $this->assertSame('OPENAI_NOT_CONFIGURED', $missingKey->conflicts[0]['code']);
         Http::assertSentCount(1);
+    }
+
+    public function test_openai_request_uses_a_closed_strict_schema(): void
+    {
+        config(['openai.api_key' => 'synthetic-key', 'openai.base_url' => 'https://openai.example/v1']);
+        Http::fake(['https://openai.example/v1/responses' => Http::response(['output_text' => json_encode(['intent' => 'NON_PROCUREMENT', 'fields' => [], 'conflicts' => [], 'missing_fields' => []], JSON_THROW_ON_ERROR)])]);
+
+        $response = (new OpenAiExtractionClient)->extract($this->bundle());
+
+        $this->assertSame('NON_PROCUREMENT', $response['intent']);
+        Http::assertSent(function (Request $request): bool {
+            $schema = data_get($request->data(), 'text.format.schema');
+
+            return data_get($request->data(), 'text.format.strict') === true
+                && data_get($schema, 'additionalProperties') === false
+                && data_get($schema, 'properties.fields.additionalProperties') === false
+                && data_get($schema, 'properties.fields.properties.supplier.additionalProperties') === false
+                && data_get($schema, 'properties.fields.properties.supplier.properties.sources.items.additionalProperties') === false;
+        });
+    }
+
+    public function test_openai_http_rejection_has_a_safe_status_code_without_response_body(): void
+    {
+        config(['openai.api_key' => 'synthetic-key', 'openai.base_url' => 'https://openai.example/v1']);
+        Http::fake(['https://openai.example/v1/responses' => Http::response(['error' => ['message' => 'synthetic private detail']], 400)]);
+        $this->app->instance(ExtractionClient::class, new OpenAiExtractionClient);
+
+        $result = app(ProcurementExtractionService::class)->extract($this->message(), $this->bundle());
+
+        $this->assertSame('NEEDS_REVIEW', $result->status);
+        $this->assertSame('OPENAI_HTTP_400', $result->conflicts[0]['code']);
+        $this->assertStringNotContainsString('synthetic private detail', json_encode($result->conflicts, JSON_THROW_ON_ERROR));
     }
 
     /** @param array<string, mixed> $response */

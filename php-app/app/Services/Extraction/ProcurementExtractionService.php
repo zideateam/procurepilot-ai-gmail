@@ -15,7 +15,7 @@ class ProcurementExtractionService
         try {
             $dto = ProcurementExtractionDto::fromArray($this->client->extract($this->payloads->make($bundle)));
         } catch (ExtractionValidationException $exception) {
-            return $this->review($message, 'INVALID_RESPONSE');
+            return $this->review($message, $exception->safeCode);
         }
         if ($dto->intent === 'NON_PROCUREMENT') {
             return $this->save($message, 'IGNORED', $dto, [], false);
