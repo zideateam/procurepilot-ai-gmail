@@ -12,6 +12,7 @@ use App\Models\IngestionJob;
 use App\Models\ProcessingError;
 use App\Models\Requisition;
 use App\Services\Procurement\BusinessRuleViolation;
+use App\Services\Procurement\ProcurementBusinessService;
 use App\Services\Procurement\ReviewedEmailDraftService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,10 @@ use Illuminate\View\View;
 
 class ProcurementReviewController extends Controller
 {
-    public function __construct(private readonly ReviewedEmailDraftService $reviewedDrafts) {}
+    public function __construct(
+        private readonly ReviewedEmailDraftService $reviewedDrafts,
+        private readonly ProcurementBusinessService $procurement,
+    ) {}
 
     public function dashboard(Request $request): View
     {
@@ -81,7 +85,37 @@ class ProcurementReviewController extends Controller
     {
         abort_unless($requisition->organization_id === $request->user()->organization_id, 404);
 
-        return view('procurement.requisition', ['requisition' => $requisition->load('lineItems', 'approvalSteps')]);
+        return view('procurement.requisition', [
+            'requisition' => $requisition->load('lineItems', 'approvalSteps'),
+            'canSubmit' => $requisition->status === 'DRAFT'
+                && collect(['requester', 'procurement_reviewer', 'administrator'])->contains(fn ($role) => $request->user()->hasRole($role)),
+            'requiredQuotationCount' => $this->requiredQuotationCount($requisition),
+        ]);
+    }
+
+    public function submitDraft(Request $request, Requisition $requisition): RedirectResponse
+    {
+        abort_unless($requisition->organization_id === $request->user()->organization_id, 404);
+        $this->requireRole($request, ['requester', 'procurement_reviewer', 'administrator']);
+        $data = $request->validate([
+            'fiscal_period' => ['required', 'string', 'max:20'],
+            'quotation_references' => ['required', 'array', 'max:10'],
+            'quotation_references.*' => ['nullable', 'string', 'max:120'],
+        ]);
+        $references = collect($data['quotation_references'])
+            ->map(fn ($reference) => trim((string) $reference))
+            ->filter()
+            ->values()
+            ->all();
+
+        try {
+            $this->procurement->submit($request->user(), $requisition, $references, $data['fiscal_period']);
+        } catch (BusinessRuleViolation $exception) {
+            return back()->withErrors(['submission' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('procurement.requisitions.show', $requisition)
+            ->with('status', 'Draft submitted for human approval. No purchase order was issued.');
     }
 
     public function requisitions(Request $request): View
@@ -127,6 +161,13 @@ class ProcurementReviewController extends Controller
         return $ingestion?->workflow_stage === 'DRAFT_OR_REVIEW'
             && Requisition::where('gmail_message_id', $message->id)->doesntExist()
             && collect(['requester', 'procurement_reviewer', 'administrator'])->contains(fn ($role) => $request->user()->hasRole($role));
+    }
+
+    private function requiredQuotationCount(Requisition $requisition): int
+    {
+        $totalCents = (int) round(((float) $requisition->estimated_total) * 100);
+
+        return $totalCents > 30000000 ? 3 : ($totalCents >= 5000000 ? 2 : 0);
     }
 
     /** @return array<string, mixed> */

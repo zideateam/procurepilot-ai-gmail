@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ApprovalStep;
+use App\Models\Budget;
 use App\Models\Category;
 use App\Models\ExtractionResult;
 use App\Models\GmailConnection;
@@ -106,6 +107,46 @@ class ProcurementReviewUiTest extends TestCase
             ->assertSee('AI classification')
             ->assertSee('Policy guidance')
             ->assertDontSee('&quot;classification&quot;');
+    }
+
+    public function test_authorized_reviewer_can_submit_a_draft_after_budget_and_quotation_checks(): void
+    {
+        [$reviewer, $message] = $this->reviewedMessage('procurement_reviewer');
+        $category = Category::forOrganization($reviewer->organization_id)->sole();
+        Budget::create([
+            'organization_id' => $reviewer->organization_id,
+            'category_id' => $category->id,
+            'department' => 'IT',
+            'fiscal_period' => '2026',
+            'allocated_amount' => '500000.00',
+            'committed_amount' => '0.00',
+        ]);
+        $this->actingAs($reviewer)->post(route('procurement.messages.create-draft', $message), ['confirmed' => '1']);
+        $draft = Requisition::sole();
+
+        $this->actingAs($reviewer)->post(route('procurement.requisitions.submit', $draft), [
+            'fiscal_period' => '2026',
+            'quotation_references' => ['QT-SYNTHETIC-001', 'QT-SYNTHETIC-002', ''],
+        ])->assertRedirect(route('procurement.requisitions.show', $draft));
+
+        $this->assertSame('SUBMITTED', $draft->fresh()->status);
+        $this->assertDatabaseHas('approval_steps', ['requisition_id' => $draft->id, 'required_role' => 'finance_approver', 'status' => 'PENDING']);
+        $this->assertDatabaseHas('budgets', ['id' => Budget::sole()->id, 'committed_amount' => '240000.00']);
+    }
+
+    public function test_finance_approver_cannot_submit_a_draft(): void
+    {
+        [$reviewer, $message] = $this->reviewedMessage('procurement_reviewer');
+        $this->actingAs($reviewer)->post(route('procurement.messages.create-draft', $message), ['confirmed' => '1']);
+        $draft = Requisition::sole();
+        $approver = User::factory()->create(['organization_id' => $reviewer->organization_id]);
+        $role = Role::firstOrCreate(['code' => 'finance_approver'], ['name' => 'Finance approver']);
+        $approver->roles()->attach($role);
+
+        $this->actingAs($approver)->post(route('procurement.requisitions.submit', $draft), [
+            'fiscal_period' => '2026',
+            'quotation_references' => [],
+        ])->assertForbidden();
     }
 
     /** @return array{0:User,1:GmailMessage} */
