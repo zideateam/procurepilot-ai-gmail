@@ -76,6 +76,61 @@ class ProcurementWorkflowTest extends TestCase
         $this->assertDatabaseHas('processing_errors', ['error_code' => 'extraction_not_ready', 'retryable' => false]);
     }
 
+    public function test_currency_prefixed_numbers_are_normalized_before_analysis(): void
+    {
+        $job = $this->readyJob();
+        $extraction = ExtractionResult::where('gmail_message_id', $job->gmail_message_id)->firstOrFail();
+        $fields = $extraction->extracted_fields;
+        $fields['fields']['total']['value'] = 'BDT 240,000';
+        $fields['fields']['items']['value'][0]['quantity'] = '3';
+        $fields['fields']['items']['value'][0]['unit_price'] = 'BDT 80,000';
+        $extraction->update(['extracted_fields' => $fields]);
+        $client = new class implements AiAnalysisClient
+        {
+            public array $payload = [];
+
+            public function analyze(array $payload): array
+            {
+                $this->payload = $payload;
+
+                return [
+                    'request_id' => $payload['request_id'],
+                    'status' => 'analysis_completed',
+                    'classification' => ['category' => 'IT Equipment', 'model_version' => 'synthetic-v1'],
+                    'policy_citations' => [],
+                ];
+            }
+        };
+        $this->app->instance(AiAnalysisClient::class, $client);
+
+        app(ProcurementWorkflowService::class)->process($job);
+
+        $this->assertSame('240000.00', $client->payload['total']);
+        $this->assertSame('80000.00', $client->payload['items'][0]['unit_price']);
+        $this->assertSame('3.00', $client->payload['items'][0]['quantity']);
+    }
+
+    public function test_unparseable_monetary_value_never_reaches_analysis(): void
+    {
+        $job = $this->readyJob();
+        $extraction = ExtractionResult::where('gmail_message_id', $job->gmail_message_id)->firstOrFail();
+        $fields = $extraction->extracted_fields;
+        $fields['fields']['items']['value'][0]['unit_price'] = 'not-a-number';
+        $extraction->update(['extracted_fields' => $fields]);
+        $this->app->instance(AiAnalysisClient::class, new class implements AiAnalysisClient
+        {
+            public function analyze(array $payload): array
+            {
+                throw new \LogicException('Invalid numeric input must not reach FastAPI.');
+            }
+        });
+
+        $result = app(ProcurementWorkflowService::class)->process($job);
+
+        $this->assertSame('NEEDS_REVIEW', $result->workflow_stage);
+        $this->assertDatabaseHas('processing_errors', ['error_code' => 'invalid_sanitized_fields', 'retryable' => false]);
+    }
+
     public function test_transient_analysis_failure_is_retryable_and_queue_failure_finishes_in_review(): void
     {
         $job = $this->readyJob();

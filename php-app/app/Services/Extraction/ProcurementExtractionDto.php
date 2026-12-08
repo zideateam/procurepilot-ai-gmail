@@ -45,7 +45,14 @@ class ProcurementExtractionDto
             return false;
         }
 
-        return array_diff(['items', 'total', 'currency', 'supplier'], array_keys($this->fields)) !== [];
+        foreach (['items', 'total', 'currency', 'supplier'] as $requiredField) {
+            $value = $this->fields[$requiredField]['value'] ?? null;
+            if ($value === null || $value === '' || $value === []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array<string, mixed> */

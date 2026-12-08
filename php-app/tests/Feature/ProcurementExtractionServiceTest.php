@@ -52,6 +52,24 @@ class ProcurementExtractionServiceTest extends TestCase
         $this->assertTrue($result->human_review_required);
     }
 
+    public function test_invented_source_provenance_requires_review(): void
+    {
+        $result = $this->extract([
+            'intent' => 'PROCUREMENT_REQUEST',
+            'fields' => [
+                'supplier' => [
+                    'value' => 'Supplier A',
+                    'sources' => [['gmail_message_id' => 'synthetic-gmail', 'mime_part' => 'invented/part']],
+                ],
+            ],
+            'conflicts' => [],
+            'missing_fields' => [],
+        ]);
+
+        $this->assertSame('NEEDS_REVIEW', $result->status);
+        $this->assertSame('UNVERIFIED_SOURCE_PROVENANCE', $result->conflicts[0]['code']);
+    }
+
     public function test_prompt_injection_is_only_untrusted_evidence_in_the_payload(): void
     {
         $client = new class implements ExtractionClient

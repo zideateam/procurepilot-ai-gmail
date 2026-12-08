@@ -89,16 +89,27 @@ class ProcurementWorkflowService
             return null;
         }
 
+        $currency = $this->currency($fields['currency']['value'] ?? null);
+        $total = $this->decimal($fields['total']['value'] ?? null, $currency, true);
+        $department = $this->nullableText($fields['department']['value'] ?? null, 120);
+        $supplier = $this->nullableText($fields['supplier']['value'] ?? null, 200);
+        if ($currency === null || $total === null || ($fields['department']['value'] ?? null) !== null && $department === null || ($fields['supplier']['value'] ?? null) !== null && $supplier === null) {
+            return null;
+        }
+
         $items = [];
         foreach ($fields['items']['value'] as $item) {
+            $quantity = is_array($item) ? $this->decimal($item['quantity'] ?? null) : null;
+            $unitPrice = is_array($item) ? $this->decimal($item['unit_price'] ?? null, $currency, true) : null;
             if (! is_array($item) || ! is_string($item['description'] ?? null) || trim($item['description']) === ''
-                || ! is_numeric($item['quantity'] ?? null) || (float) $item['quantity'] <= 0) {
+                || $quantity === null || bccomp($quantity, '0', 2) !== 1
+                || array_key_exists('unit_price', $item) && $item['unit_price'] !== null && $unitPrice === null) {
                 return null;
             }
             $items[] = [
                 'description' => trim($item['description']),
-                'quantity' => (string) $item['quantity'],
-                'unit_price' => isset($item['unit_price']) && is_numeric($item['unit_price']) ? (string) $item['unit_price'] : null,
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
             ];
         }
         if ($items === []) {
@@ -109,12 +120,52 @@ class ProcurementWorkflowService
             'request_id' => $job->idempotency_key,
             'organization_id' => $message->connection->organization_id,
             'permissions' => ['policy.read'],
-            'department' => $fields['department']['value'] ?? null,
-            'supplier' => $fields['supplier']['value'] ?? null,
-            'currency' => $fields['currency']['value'] ?? null,
-            'total' => $fields['total']['value'] ?? null,
+            'department' => $department,
+            'supplier' => $supplier,
+            'currency' => $currency,
+            'total' => $total,
             'items' => $items,
         ];
+    }
+
+    private function currency(mixed $value): ?string
+    {
+        if (! is_string($value) || ! preg_match('/^[A-Z]{3}$/', trim($value))) {
+            return null;
+        }
+
+        return trim($value);
+    }
+
+    private function decimal(mixed $value, ?string $currency = null, bool $allowCurrencyPrefix = false): ?string
+    {
+        if (! is_string($value) && ! is_int($value) && ! is_float($value)) {
+            return null;
+        }
+        $normalized = trim((string) $value);
+        if ($allowCurrencyPrefix && $currency !== null) {
+            $normalized = preg_replace('/^'.preg_quote($currency, '/').'\s+/i', '', $normalized) ?? '';
+        }
+        $normalized = str_replace(',', '', $normalized);
+        if (! preg_match('/^\d+(?:\.\d{1,2})?$/', $normalized)) {
+            return null;
+        }
+
+        [$whole, $fraction] = array_pad(explode('.', $normalized, 2), 2, '');
+
+        return ltrim($whole, '0') === '' ? '0.'.str_pad($fraction, 2, '0') : ltrim($whole, '0').'.'.str_pad($fraction, 2, '0');
+    }
+
+    private function nullableText(mixed $value, int $maximumLength): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        if (! is_string($value) || trim($value) === '' || mb_strlen(trim($value)) > $maximumLength) {
+            return null;
+        }
+
+        return trim($value);
     }
 
     private function markForReview(IngestionJob $job, string $code): IngestionJob

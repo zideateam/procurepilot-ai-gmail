@@ -17,6 +17,9 @@ class ProcurementExtractionService
         } catch (ExtractionValidationException $exception) {
             return $this->review($message, $exception->safeCode);
         }
+        if (! $this->hasVerifiedProvenance($dto, $bundle)) {
+            return $this->review($message, 'UNVERIFIED_SOURCE_PROVENANCE');
+        }
         if ($dto->intent === 'NON_PROCUREMENT') {
             return $this->save($message, 'IGNORED', $dto, [], false);
         }
@@ -42,6 +45,51 @@ class ProcurementExtractionService
         }
 
         return ExtractionResult::updateOrCreate(['gmail_message_id' => $message->id], ['status' => $status, 'extracted_fields' => $dto->fieldsWithIntent(), 'field_provenance' => $provenance, 'conflicts' => $conflicts, 'human_review_required' => $review]);
+    }
+
+    /** @param array<string, mixed> $bundle */
+    private function hasVerifiedProvenance(ProcurementExtractionDto $dto, array $bundle): bool
+    {
+        $allowedSources = [];
+        foreach ($bundle['evidence'] ?? [] as $evidence) {
+            if (is_array($evidence) && is_array($evidence['source'] ?? null)) {
+                $allowedSources[] = $this->sourceFingerprint($evidence['source']);
+            }
+        }
+        foreach ($dto->fields as $field) {
+            if (! is_array($field)) {
+                return false;
+            }
+            if (($field['value'] ?? null) !== null && ($field['value'] ?? null) !== '' && ($field['sources'] ?? []) === []) {
+                return false;
+            }
+            foreach ($field['sources'] ?? [] as $source) {
+                if (! is_array($source) || ! in_array($this->sourceFingerprint($source), $allowedSources, true)) {
+                    return false;
+                }
+            }
+        }
+        foreach ($dto->conflicts as $conflict) {
+            if (! is_array($conflict)) {
+                return false;
+            }
+            foreach ($conflict['sources'] ?? [] as $source) {
+                if (! is_array($source) || ! in_array($this->sourceFingerprint($source), $allowedSources, true)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /** @param array<string, mixed> $source */
+    private function sourceFingerprint(array $source): string
+    {
+        $normalized = array_filter($source, static fn ($value): bool => $value !== null && $value !== '');
+        ksort($normalized);
+
+        return json_encode($normalized, JSON_THROW_ON_ERROR);
     }
 
     /** @param array<string, mixed> $fields @return array<int, array<string, mixed>> */
