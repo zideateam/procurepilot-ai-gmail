@@ -669,3 +669,64 @@ cPanel deployment, production backup/restore, full Docker image build, or
 multi-user JMeter measurement is claimed. See
 [`docs/19_costs_and_limitations.md`](docs/19_costs_and_limitations.md) for the
 remaining approval gates and known limits.
+
+## Post-phase workflow delivery: human-reviewed drafts and workspace UI
+
+After the phase plan, the Laravel application received a human-controlled
+review-to-draft workflow and a professional, server-rendered procurement
+workspace. A completed `DRAFT_OR_REVIEW` email can be converted into exactly
+one `DRAFT` requisition only after an authorized Requester, Procurement
+Reviewer, or Administrator ticks an explicit confirmation control. The action
+is tenant-scoped, idempotent, source-provenance-aware, and recorded in an
+immutable audit event. It never submits, approves, or issues a purchase order.
+Finance Approvers can decide pending approval steps, but cannot create an email
+draft.
+
+The workspace now provides responsive sidebar navigation for Dashboard,
+Imported Inbox, Requisitions, Gmail Settings, Profile, and (for authorized
+Finance Approvers/Administrators) the Approval Inbox. The email-review page
+replaces raw analysis JSON with readable workflow badges, request facts,
+line-item tables, model-confidence indicators, policy-citation cards,
+attachment statuses, understandable processing alerts, and a collapsed
+sanitized-evidence section. A tenant-scoped Requisitions list removes the need
+to manually enter URLs.
+
+An approved fictional UAT email exercised the full local path:
+
+```text
+Labelled Gmail import → PHP safe parsing → server-side OpenAI extraction
+→ authenticated local FastAPI classifier/RAG → DRAFT_OR_REVIEW
+```
+
+The observed result was an `IT Equipment` advisory classification with cited
+fictional approval and quotation policies, no processing errors, and no
+automatic approval or purchase order. This successful example had no
+attachment, so attachment-format UAT coverage remains a separate test.
+
+The UAT workspace source and compiled frontend assets were synchronized while
+preserving `.env`, MySQL data, private storage, dependencies, and the Gmail
+connection. Laravel caches and compiled views were rebuilt. Gmail Settings and
+Approval Inbox Blade syntax issues found during that UAT check were repaired and
+recompiled successfully.
+
+Actual verification for this delivery:
+
+```text
+Laravel Pint: passed
+PHP syntax checks: passed
+Laravel route registration: passed
+Blade view compilation: passed
+Vite/Tailwind production build: passed
+UAT copied-file hashes and frontend manifest: matched
+```
+
+Focused Laravel browser tests were added for tenant-scoped Requisitions,
+role-aware navigation, reviewed-draft idempotency, and readable analysis cards.
+They could not execute in the development environment because local PHP still
+cannot read `php-app/vendor/autoload.php`; they are not claimed as passed.
+
+The related GitHub commit is:
+
+```text
+cbae242 feat(workspace): add reviewed draft workflow and navigation
+```
