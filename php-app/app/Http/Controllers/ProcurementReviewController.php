@@ -11,22 +11,32 @@ use App\Models\GmailSyncRun;
 use App\Models\IngestionJob;
 use App\Models\ProcessingError;
 use App\Models\Requisition;
+use App\Services\Procurement\BusinessRuleViolation;
+use App\Services\Procurement\ReviewedEmailDraftService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ProcurementReviewController extends Controller
 {
+    public function __construct(private readonly ReviewedEmailDraftService $reviewedDrafts) {}
+
     public function dashboard(Request $request): View
     {
         $organizationId = $request->user()->organization_id;
         abort_unless($organizationId, 403, 'An organization is required before procurement records can be viewed.');
         $connection = GmailConnection::where('organization_id', $organizationId)->first();
+        $tenantMessages = GmailMessage::whereHas('connection', fn ($query) => $query->where('organization_id', $organizationId));
+        $reviewStages = ['DRAFT_OR_REVIEW', 'NEEDS_REVIEW', 'RENDER_RETRYABLE', 'EXTRACTION_REVIEW'];
 
         return view('procurement.dashboard', [
             'connection' => $connection,
             'lastSync' => $connection ? GmailSyncRun::where('gmail_connection_id', $connection->id)->latest()->first() : null,
-            'messages' => GmailMessage::whereHas('connection', fn ($query) => $query->where('organization_id', $organizationId))->latest()->limit(8)->get(),
+            'messages' => (clone $tenantMessages)->latest()->limit(8)->get(),
+            'messageCount' => $tenantMessages->count(),
+            'reviewMessageCount' => IngestionJob::whereHas('message.connection', fn ($query) => $query->where('organization_id', $organizationId))->whereIn('workflow_stage', $reviewStages)->count(),
+            'draftCount' => Requisition::forOrganization($organizationId)->where('status', 'DRAFT')->count(),
+            'pendingApprovalCount' => ApprovalStep::where('status', 'PENDING')->whereHas('requisition', fn ($query) => $query->where('organization_id', $organizationId))->count(),
             'reviewCount' => Requisition::forOrganization($organizationId)->where('human_review_required', true)->count(),
         ]);
     }
@@ -46,7 +56,25 @@ class ProcurementReviewController extends Controller
             'ingestion' => IngestionJob::where('gmail_message_id', $message->id)->first(),
             'attachments' => $message->attachments()->orderBy('id')->get(),
             'errors' => ProcessingError::where('gmail_message_id', $message->id)->latest()->get(),
+            'draft' => Requisition::where('gmail_message_id', $message->id)->first(),
+            'canCreateDraft' => $this->canCreateDraft($request, $message),
+            'analysis' => $this->analysisFor($message),
         ]);
+    }
+
+    public function createDraftFromReview(Request $request, GmailMessage $message): RedirectResponse
+    {
+        $this->assertMessageTenant($request, $message);
+        $this->requireRole($request, ['requester', 'procurement_reviewer', 'administrator']);
+        $request->validate(['confirmed' => ['accepted']]);
+
+        try {
+            $requisition = $this->reviewedDrafts->create($request->user(), $message);
+        } catch (BusinessRuleViolation $exception) {
+            return back()->withErrors(['draft' => 'Draft was not created: '.$exception->getMessage()]);
+        }
+
+        return redirect()->route('procurement.requisitions.show', $requisition)->with('status', 'Human-confirmed draft created. It has not been submitted or approved.');
     }
 
     public function requisition(Request $request, Requisition $requisition): View
@@ -54,6 +82,13 @@ class ProcurementReviewController extends Controller
         abort_unless($requisition->organization_id === $request->user()->organization_id, 404);
 
         return view('procurement.requisition', ['requisition' => $requisition->load('lineItems', 'approvalSteps')]);
+    }
+
+    public function requisitions(Request $request): View
+    {
+        return view('procurement.requisitions', [
+            'requisitions' => Requisition::forOrganization($request->user()->organization_id)->latest()->paginate(20),
+        ]);
     }
 
     public function approvalInbox(Request $request): View
@@ -83,5 +118,22 @@ class ProcurementReviewController extends Controller
     private function requireRole(Request $request, array $roles): void
     {
         abort_unless(collect($roles)->contains(fn ($role) => $request->user()->hasRole($role)), 403);
+    }
+
+    private function canCreateDraft(Request $request, GmailMessage $message): bool
+    {
+        $ingestion = IngestionJob::where('gmail_message_id', $message->id)->first();
+
+        return $ingestion?->workflow_stage === 'DRAFT_OR_REVIEW'
+            && Requisition::where('gmail_message_id', $message->id)->doesntExist()
+            && collect(['requester', 'procurement_reviewer', 'administrator'])->contains(fn ($role) => $request->user()->hasRole($role));
+    }
+
+    /** @return array<string, mixed> */
+    private function analysisFor(GmailMessage $message): array
+    {
+        $analysis = IngestionJob::where('gmail_message_id', $message->id)->first()?->analysis_result;
+
+        return is_array($analysis) ? $analysis : [];
     }
 }

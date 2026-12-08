@@ -15,6 +15,8 @@ Route::get('/dashboard', [ProcurementReviewController::class, 'dashboard'])->mid
 Route::middleware('auth')->group(function () {
     Route::get('/procurement/inbox', [ProcurementReviewController::class, 'inbox'])->name('procurement.inbox');
     Route::get('/procurement/messages/{message}', [ProcurementReviewController::class, 'message'])->name('procurement.messages.show');
+    Route::post('/procurement/messages/{message}/create-draft', [ProcurementReviewController::class, 'createDraftFromReview'])->name('procurement.messages.create-draft');
+    Route::get('/procurement/requisitions', [ProcurementReviewController::class, 'requisitions'])->name('procurement.requisitions.index');
     Route::get('/procurement/requisitions/{requisition}', [ProcurementReviewController::class, 'requisition'])->name('procurement.requisitions.show');
     Route::get('/procurement/approvals', [ProcurementReviewController::class, 'approvalInbox'])->name('procurement.approvals');
     Route::post('/procurement/approvals/{step}', [ProcurementReviewController::class, 'decide'])->name('procurement.approvals.decide');

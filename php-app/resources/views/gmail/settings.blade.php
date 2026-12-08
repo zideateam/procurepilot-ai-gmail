@@ -1,20 +1,48 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-xl text-gray-800">Gmail connection</h2></x-slot>
-    <div class="py-12"><div class="max-w-3xl mx-auto sm:px-6 lg:px-8"><div class="bg-white shadow-sm sm:rounded-lg p-6 space-y-5">
-        <div class="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-            <strong>Privacy warning:</strong> ProcurePilot processes only messages with the allowed label <code>ProcurePilot/Incoming</code>. Google’s restricted <code>gmail.readonly</code> permission can technically read more mailbox content than that label; the label is an application rule, not an OAuth boundary. Do not connect a mailbox until you understand and accept this limitation.
+    <x-slot name="header">
+        <div>
+            <p class="text-sm font-medium text-indigo-600">Mailbox connection</p>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-950">Gmail settings</h1>
+            <p class="mt-1 text-sm text-slate-500">Manage the one authorized personal Gmail connection.</p>
         </div>
-        <p class="text-sm text-gray-600">No Gmail content is imported on this page. Connection enables a later, separately approved sync phase.</p>
-        @if ($errors->has('gmail'))<p class="text-sm text-red-600">{{ $errors->first('gmail') }}</p>@endif
-        @if (session('status'))<p class="text-sm text-green-700">{{ session('status') }}</p>@endif
-        @if ($connection)
-            <dl class="grid grid-cols-1 gap-3 text-sm"><div><dt class="font-medium">Account email</dt><dd>{{ $connection->gmail_account_email }}</dd></div><div><dt class="font-medium">Allowed label</dt><dd>{{ $connection->label_name }}</dd></div><div><dt class="font-medium">Connection status</dt><dd>{{ $connection->status }}</dd></div><div><dt class="font-medium">Last sync</dt><dd>{{ $lastSync?->status ?? 'No sync recorded' }} {{ $lastSync ? '— '.$lastSync->messages_imported.' imported' : '' }}</dd></div></dl>
-            @if ($connection->status === 'NEEDS_RECONNECT')<a class="underline text-indigo-700" href="{{ route('gmail.connect') }}">Reconnect Gmail</a>@endif
-            @if ($connection->status === 'CONNECTED')<form method="POST" action="{{ route('gmail.sync-now') }}">@csrf <x-primary-button>Sync Now</x-primary-button></form>@endif
-            @if (in_array($connection->status, ['NEEDS_RECONNECT', 'FAILED_RETRYABLE']))<p class="text-sm text-red-700">Gmail synchronization needs attention. Reconnect if authorization was revoked; otherwise wait for the bounded retry or ask an administrator.</p>@endif
-            <form method="POST" action="{{ route('gmail.disconnect') }}">@csrf <x-danger-button>Disconnect Gmail</x-danger-button></form>
-        @else
-            <a class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700" href="{{ route('gmail.connect') }}">Connect one personal Gmail account</a>
+    </x-slot>
+
+    <div class="mx-auto max-w-4xl space-y-6 px-5 py-7 sm:px-8">
+        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950">
+            <strong>Privacy warning:</strong> ProcurePilot processes only messages carrying <code class="rounded bg-amber-100 px-1.5 py-0.5">ProcurePilot/Incoming</code>.
+            Google’s restricted <code>gmail.readonly</code> scope can technically read more mailbox content than that label. The label is an application rule, not an OAuth boundary.
+        </div>
+
+        @if ($errors->has('gmail'))
+            <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ $errors->first('gmail') }}</div>
         @endif
-    </div></div></div>
+
+        @if (session('status'))
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>
+        @endif
+
+        <x-workspace-card title="Connection status">
+            @if ($connection)
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div><p class="text-sm text-slate-500">Authorized account</p><p class="mt-1 font-semibold text-slate-900">{{ $connection->gmail_account_email }}</p></div>
+                    <div><p class="text-sm text-slate-500">Allowed label</p><p class="mt-1 font-semibold text-slate-900">{{ $connection->label_name }}</p></div>
+                    <div><p class="text-sm text-slate-500">Connection</p><p class="mt-2"><x-status-badge :status="$connection->status" /></p></div>
+                    <div><p class="text-sm text-slate-500">Latest sync</p><p class="mt-1 font-semibold text-slate-900">{{ $lastSync?->status ?? 'No sync recorded' }}</p><p class="mt-1 text-sm text-slate-500">{{ $lastSync ? $lastSync->messages_imported.' message(s) imported' : '' }}</p></div>
+                </div>
+
+                <div class="mt-6 flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                    @if ($connection->status === 'CONNECTED')
+                        <form method="POST" action="{{ route('gmail.sync-now') }}">@csrf<button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">Sync now</button></form>
+                    @endif
+                    @if ($connection->status === 'NEEDS_RECONNECT')
+                        <a class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700" href="{{ route('gmail.connect') }}">Reconnect Gmail</a>
+                    @endif
+                    <form method="POST" action="{{ route('gmail.disconnect') }}">@csrf<button class="rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50">Disconnect Gmail</button></form>
+                </div>
+            @else
+                <x-empty-state title="No Gmail account connected" description="Connect one explicitly authorized personal Gmail account when you accept the privacy limitation above." />
+                <a class="mt-5 inline-flex rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700" href="{{ route('gmail.connect') }}">Connect Gmail</a>
+            @endif
+        </x-workspace-card>
+    </div>
 </x-app-layout>
