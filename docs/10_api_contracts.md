@@ -1,5 +1,10 @@
 # Phase 10 Laravel procurement business API contracts
 
+> The complete current API reference, including FastAPI, Laravel browser/form,
+> and Laravel JSON endpoints with examples, is
+> [`22_api_reference.md`](22_api_reference.md). This Phase 10 document remains
+> the original business-tools design record.
+
 These authenticated same-origin Laravel routes use the Laravel session and CSRF
 protection. They never call Render from the browser. Every tool checks the
 authenticated user's organization and role; request data cannot select another

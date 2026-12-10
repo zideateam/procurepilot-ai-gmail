@@ -6,6 +6,21 @@ The Python FastAPI service will be limited to the original category classifier
 and policy RAG. The project is implemented one reviewed phase at a time. Gmail
 and OpenAI are never connected merely by running this repository.
 
+## Problem statement
+
+Procurement requests commonly arrive as unstructured email and attachments.
+Teams must manually identify the request, copy supplier and line-item details,
+apply quotation and approval rules, and preserve evidence for review. That
+creates delay, duplicate work, inconsistent records, and a risk that an
+untrusted email instruction is mistaken for an authorized business action.
+
+ProcurePilot turns only explicitly labelled Gmail messages into a **review-only**
+procurement workspace. Laravel owns Gmail OAuth, safe parsing, OpenAI
+extraction, MySQL records, deterministic checks, and human approval. FastAPI
+only classifies sanitized structured fields and retrieves cited fictional policy
+passages. The system never automatically approves a requisition or issues a
+purchase order.
+
 ## Requirements
 
 - PHP 8.2 or newer, with `curl`, `fileinfo`, `mbstring`, `openssl`, `zip` and a
@@ -25,7 +40,7 @@ For Phase 05 document parsing, PHP also needs `dom`, `SimpleXML`, `xml`,
 line environment has been checked with these extensions enabled; the future
 cPanel environment still needs its own verification.
 
-## Local setup
+## Development quick start
 
 These commands are for a local development machine only. They do not connect to
 Gmail, call OpenAI, or deploy anything.
@@ -38,21 +53,43 @@ composer install
 npm install
 npm run build
 php artisan key:generate
+
+# Configure a local database in .env before continuing.
+php artisan migrate
+php artisan db:seed --class='Database\Seeders\ProcurePilotDemoSeeder'
+
+# Terminal 1: Laravel web application
+php artisan serve --host=127.0.0.1 --port=8000
+
+# Terminal 2: Laravel background jobs, including ML/RAG analysis jobs
+php artisan queue:work database --queue=default,analysis --tries=3 --timeout=45 --sleep=1
+
+# Laravel tests, when dependencies and local PHP permissions permit
 php artisan test
 
 # FastAPI (from the repository root)
 cd ai-service
 python -m venv .venv
-.venv/Scripts/activate
-pip install -r requirements.txt
-pytest
-ruff check .
-uvicorn app.main:app --host 127.0.0.1 --port 8001
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+.venv/Scripts/python.exe -m pytest
+.venv/Scripts/python.exe -m ruff check .
+.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
 With the FastAPI server running, open `http://127.0.0.1:8001/health` or
-`http://127.0.0.1:8001/ready`. The readiness response intentionally says that
-models are not loaded because model work belongs to a later phase.
+`http://127.0.0.1:8001/ready`. When the packaged classifier and policy index
+are present, `/ready` returns `status: ready`; otherwise it safely returns 503.
+
+Open `http://127.0.0.1:8000/` for the public Laravel page. The development
+server uses its own `.env`; do not copy UAT or live credentials into Git.
+
+## API documentation
+
+The complete, submission-ready endpoint list with synthetic request and
+response examples is in [`docs/22_api_reference.md`](docs/22_api_reference.md).
+It documents FastAPI ML/RAG endpoints, Laravel internal JSON endpoints, and
+Laravel browser/form endpoints separately. It also explains authentication,
+CSRF, tenant boundaries, and fields that must never leave Laravel.
 
 ## Current foundations
 
@@ -276,9 +313,10 @@ It does not retrain the model for each request.
   abstains. Low-confidence predictions remain marked for human review.
 - The FastAPI service does not access Gmail, OAuth credentials, OpenAI,
   Laravel/MySQL records, approval decisions, or scheduled jobs.
-- `POST /v1/analyze-procurement` is a strictly typed, structured-fields-only
-  reservation for Phase 11. It rejects raw email/OAuth-style fields and returns
-  HTTP 501 until that later phase is explicitly started.
+- `POST /v1/analyze-procurement` is implemented as a strictly typed,
+  structured-fields-only Laravel-to-FastAPI boundary. It rejects raw
+  email/OAuth-style fields and returns classification plus source-cited policy
+  guidance. It remains advisory and requires human review.
 
 One actual local FastAPI test used the saved artifact with the synthetic text
 `purchase network switches and cables for the office`. It returned

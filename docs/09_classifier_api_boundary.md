@@ -22,13 +22,18 @@ unknown vocabulary abstains with no category; low confidence requires review.
 Missing, invalid, or hash-mismatched model artifacts produce a safe unavailable
 state visible through `/ready` and a 503 classification response.
 
-## Phase 11 reserved contract
+## Implemented Laravel-to-Render analysis contract
 
-`POST /v1/analyze-procurement` exists only as a typed contract reservation. It
-accepts structured extracted fields such as department, supplier, currency,
-total, and line items. Extra fields, including `raw_email`, attachments, Gmail
-identifiers, OAuth data, or OpenAI data, are rejected by Pydantic. The endpoint
-returns HTTP 501 until Phase 11; it performs no analysis or write.
+`POST /v1/analyze-procurement` accepts only structured extracted fields such
+as department, supplier, currency, total, and line items. Extra fields,
+including `raw_email`, attachments, Gmail identifiers, OAuth data, or OpenAI
+data, are rejected by Pydantic. The endpoint runs the classifier and
+authorization-scoped policy retrieval concurrently, then returns an advisory
+classification and source-cited policy guidance. It does not write Laravel or
+business records, approve a requisition, or issue a purchase order.
+
+See [`22_api_reference.md`](22_api_reference.md) for the current request and
+response examples.
 
 ## Actual Phase 08 demonstration
 
