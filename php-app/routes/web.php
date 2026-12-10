@@ -10,6 +10,22 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/project-workflow', function () {
+    $document = 'docs'.DIRECTORY_SEPARATOR.'ProcurePilot_AI_3_Interactive_Workflow.html';
+    $workflow = base_path($document);
+
+    if (! is_file($workflow)) {
+        $workflow = dirname(base_path()).DIRECTORY_SEPARATOR.$document;
+    }
+
+    abort_unless(is_file($workflow), 404);
+
+    return response()->file($workflow, [
+        'Content-Type' => 'text/html; charset=UTF-8',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+})->name('project.workflow');
+
 Route::get('/dashboard', [ProcurementReviewController::class, 'dashboard'])->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {

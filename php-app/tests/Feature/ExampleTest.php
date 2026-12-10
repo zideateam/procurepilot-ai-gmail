@@ -15,5 +15,16 @@ class ExampleTest extends TestCase
         $response = $this->get('/');
 
         $response->assertStatus(200);
+        $response->assertSee('Project workflow');
+        $response->assertSee(route('project.workflow'));
+    }
+
+    public function test_the_project_workflow_document_is_available(): void
+    {
+        $response = $this->get(route('project.workflow'));
+
+        $response->assertOk();
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertSee('ProcurePilot');
     }
 }
