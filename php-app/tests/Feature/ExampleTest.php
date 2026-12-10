@@ -15,6 +15,8 @@ class ExampleTest extends TestCase
         $response = $this->get('/');
 
         $response->assertStatus(200);
+        $response->assertSee('GitHub');
+        $response->assertSee('https://github.com/zideateam/procurepilot-ai-gmail');
         $response->assertSee('Project workflow');
         $response->assertSee(route('project.workflow'));
     }
